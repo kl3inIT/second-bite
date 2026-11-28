@@ -16,7 +16,9 @@ type shiftReportInput struct {
 	Since    string    `query:"since"    doc:"The first day in Vietnam, YYYY-MM-DD" pattern:"^[0-9]{4}-[0-9]{2}-[0-9]{2}$" required:"true"`
 	Until    string    `query:"until"    doc:"The last day in Vietnam, YYYY-MM-DD, included, today at the latest" pattern:"^[0-9]{4}-[0-9]{2}-[0-9]{2}$" required:"true"`
 	SellerID uuid.UUID `query:"sellerId" doc:"Keep one store's orders and posts"`
-	Shift    []string  `query:"shift"    doc:"A shift, HH:MM-HH:MM,Name, from 00:00 to 24:00; the parameter repeats, one to six, in order and not overlapping. Ca sáng 06:00–12:00, Ca chiều 12:00–18:00 and Ca tối 18:00–24:00 when absent" maxItems:"6"`
+	// explode: each shift holds a comma (HH:MM-HH:MM,Name), so the values come as repeated parameters and are never
+	// split on commas.
+	Shift []string `query:"shift,explode" doc:"A shift, HH:MM-HH:MM,Name, from 00:00 to 24:00; the parameter repeats, one to six, in order and not overlapping. Ca sáng 06:00–12:00, Ca chiều 12:00–18:00 and Ca tối 18:00–24:00 when absent" maxItems:"6"`
 }
 
 type shiftSummaryBody struct {

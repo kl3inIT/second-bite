@@ -2,7 +2,9 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"net/http"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -97,6 +99,59 @@ func checkReport(t *testing.T, svc service) {
 	checkReportAnalysis(t, svc, admin, sellerID)
 	checkOfferUnits(t, svc, admin, sellerID)
 	checkReportRangeRefused(t, svc, admin)
+	checkShiftReportShifts(t, svc, admin, sellerID)
+}
+
+// checkShiftReportShifts reads today's shift report by two shifts the admin
+// named, sent as the web sends them: the parameter repeated, each value
+// holding a comma (HH:MM-HH:MM,Name). Together they cover the day, so the
+// store's one order is in one of them; the workbook is read with the same
+// shifts, and shifts that overlap are refused.
+func checkShiftReportShifts(t *testing.T, svc service, admin http.Header, sellerID string) {
+	t.Helper()
+
+	today := time.Now().In(time.FixedZone("ICT", 7*60*60)).Format(time.DateOnly)
+	query := func(shifts ...string) string {
+		q := url.Values{"since": {today}, "until": {today}, "sellerId": {sellerID}, "shift": shifts}
+
+		return q.Encode()
+	}
+	named := query("00:00-12:00,Ca đầu", "12:00-24:00,Ca cuối")
+
+	var r struct {
+		Days []struct {
+			Shifts []struct {
+				Name   string            `json:"name"`
+				From   string            `json:"from"`
+				Until  string            `json:"until"`
+				Orders []json.RawMessage `json:"orders"`
+			} `json:"shifts"`
+		} `json:"days"`
+	}
+
+	send(t, http.MethodGet, svc.base+"/admin/shift-reports?"+named, admin, nil).decode(t, http.StatusOK, &r)
+
+	if len(r.Days) != 1 || len(r.Days[0].Shifts) != 2 {
+		t.Fatalf("the report by two named shifts: %+v", r)
+	}
+
+	first, last := r.Days[0].Shifts[0], r.Days[0].Shifts[1]
+	if first.Name != "Ca đầu" || first.From != "00:00" || first.Until != "12:00" ||
+		last.Name != "Ca cuối" || last.From != "12:00" || last.Until != "24:00" ||
+		len(first.Orders)+len(last.Orders) != 1 {
+		t.Errorf("the shifts %+v and %+v, want the store's one order in one of them", first, last)
+	}
+
+	book := send(t, http.MethodGet, svc.base+"/admin/shift-reports/export?"+named, admin, nil)
+	if book.status != http.StatusOK || !bytes.HasPrefix(book.body, []byte("PK")) {
+		t.Errorf("the workbook by two named shifts: %d %q", book.status, book.body)
+	}
+
+	overlapping := query("00:00-13:00,Ca đầu", "12:00-24:00,Ca cuối")
+	if p := send(t, http.MethodGet, svc.base+"/admin/shift-reports?"+overlapping, admin, nil).
+		problem(t, http.StatusBadRequest); p.Code != "REPORT_SHIFTS_INVALID" {
+		t.Errorf("overlapping shifts: %q", p.Code)
+	}
 }
 
 // checkReportNewUsers reads the site's new users (SEC-192): at least the

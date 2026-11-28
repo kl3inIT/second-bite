@@ -5924,7 +5924,7 @@ paths:
             description: Keep one store's orders and posts
             type: string
         - description: A shift, HH:MM-HH:MM,Name, from 00:00 to 24:00; the parameter repeats, one to six, in order and not overlapping. Ca sáng 06:00–12:00, Ca chiều 12:00–18:00 and Ca tối 18:00–24:00 when absent
-          explode: false
+          explode: true
           in: query
           name: shift
           schema:
@@ -5985,7 +5985,7 @@ paths:
             description: Keep one store's orders and posts
             type: string
         - description: A shift, HH:MM-HH:MM,Name, from 00:00 to 24:00; the parameter repeats, one to six, in order and not overlapping. Ca sáng 06:00–12:00, Ca chiều 12:00–18:00 and Ca tối 18:00–24:00 when absent
-          explode: false
+          explode: true
           in: query
           name: shift
           schema:
