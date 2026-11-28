@@ -1102,7 +1102,28 @@ function sellerOrdersFor(seller) {
                 collectedBy: "seller",
               }),
             ]
-          : [],
+          : seller.name === "Tiệm có đơn miễn phí"
+            ? // Food given away at 0 đồng, worth 30.000đ (SEC-211).
+              [
+                order(8, "confirmed", "Nguyễn Hoa", "0912000111", "Cơm suất tặng", "suất", 1, 0, {
+                  lines: [
+                    {
+                      offerId: `of-8-${seller.id}`,
+                      name: "Cơm suất tặng",
+                      unit: "suất",
+                      units: 1,
+                      priceVnd: 0,
+                      originalPriceVnd: 30000,
+                      photo: {
+                        id: "ph-1",
+                        largePath: "/photos/ph-1/1600.jpg",
+                        smallPath: "/photos/ph-1/400.jpg",
+                      },
+                    },
+                  ],
+                }),
+              ]
+            : [],
     );
   }
   return sellerOrdersBy.get(seller.id);
@@ -1934,6 +1955,18 @@ async function ordersApi(request, response, url) {
     }
     return true;
   }
+  // A test turns an order into one of food given away free (SEC-211): its lines at 0 đồng, their worth kept.
+  const freeing = /^\/__stub\/orders\/([\w-]+)\/free$/.exec(url.pathname);
+  if (request.method === "POST" && freeing) {
+    const found = orders.find((each) => each.id === freeing[1]);
+    if (!found) problem(response, 404, "ORDER_NOT_FOUND");
+    else {
+      for (const line of found.lines) line.priceVnd = 0;
+      found.totalVnd = 0;
+      json(response, 200, shown(found));
+    }
+    return true;
+  }
   if (!url.pathname.startsWith("/orders")) return false;
   const account = accounts.get(tokenOf(request));
 
@@ -2671,6 +2704,8 @@ function adminOrdersOf(stores) {
         originalPriceVnd: post.originalPriceVnd,
         units: n === 0 ? 2 : 1,
         photo: post.photo,
+        // SB-24825 is food given away free, still to collect (SEC-211).
+        ...(i === 6 ? { priceVnd: 0 } : {}),
       }));
     return {
       id: `or-admin-${String(i).padStart(2, "0")}`,

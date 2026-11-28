@@ -107,6 +107,18 @@ test.describe("the admin's orders", () => {
     await expectNoSeriousA11yViolations(page);
   });
 
+  // SEC-211 › Figma F4: an order of food given away free (the stub's SB-24825) has nothing to take at the counter.
+  test("a free order says nothing is charged", async ({ page }) => {
+    await page.goto("/vi/admin/orders/or-admin-06");
+
+    await expect(page.getByRole("heading", { level: 1, name: "SB-24825" })).toBeVisible();
+    await expect(page.getByText("Không thu tiền", { exact: true })).toBeVisible();
+    // The strip's total and the lines' total.
+    await expect(page.getByText("Tổng tiền", { exact: true })).toHaveCount(2);
+    await expect(page.getByText(/tại quầy/)).toHaveCount(0);
+    await expectNoSeriousA11yViolations(page);
+  });
+
   // customer-confirms-collection: an order collected says who confirmed it, the store or its customer.
   test("a collected order says who confirmed it", async ({ page }) => {
     await page.goto("/vi/admin/orders");

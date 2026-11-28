@@ -485,7 +485,10 @@ class OrderSummary extends StatelessWidget {
     final text = context.appTextStyles;
     final scheme = Theme.of(context).colorScheme;
     final colors = context.appColors;
-    final paid = isOpen(order) || order.status == OrderBodyStatus.collected;
+    // A free order leaves nothing to pay at the counter (SEC-211).
+    final paid =
+        (isOpen(order) || order.status == OrderBodyStatus.collected) &&
+        order.payVnd > 0;
     final discounted = order.discountVnd > 0;
     final promotion = order.promotion;
     final muted = text.label.copyWith(color: scheme.onSurfaceVariant);

@@ -268,7 +268,7 @@ export function OrderSummary({ order }: { order: Order }) {
             label={t("facts.payment")}
             value={
               <span className="text-body-sm">
-                {paid ? t("facts.atCounter") : t("facts.nothing")}
+                {paid && order.payVnd > 0 ? t("facts.atCounter") : t("facts.nothing")}
               </span>
             }
           />
@@ -334,7 +334,7 @@ export function OrderFacts({ order }: { order: Order }) {
             label={t("facts.payment")}
             value={
               <span className="text-body-sm">
-                {paid ? t("facts.atCounter") : t("facts.nothing")}
+                {paid && order.payVnd > 0 ? t("facts.atCounter") : t("facts.nothing")}
               </span>
             }
           />
@@ -396,6 +396,8 @@ export function Directions({ order }: { order: Order }) {
  */
 export function HowToCollect({ order }: { order: Order }) {
   const t = useTranslations("Orders.how");
+  // A free order leaves nothing to pay at the counter (SEC-211).
+  const free = order.payVnd === 0 ? "yes" : "no";
   const steps = [
     {
       icon: MapPinIcon,
@@ -415,8 +417,8 @@ export function HowToCollect({ order }: { order: Order }) {
       icon: ShoppingBagIcon,
       title: t("takeTitle"),
       body: t("takeBody"),
-      wideTitle: t("wideTake"),
-      wideBody: t("wideTakeBody"),
+      wideTitle: t("wideTake", { free }),
+      wideBody: t("wideTakeBody", { free }),
     },
   ];
 

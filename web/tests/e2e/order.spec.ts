@@ -263,6 +263,28 @@ test.describe("ordering from the cart", () => {
     expect((await handed.json()).collectedBy).toBe("customer");
   });
 
+  // SEC-211 › Figma F1, F2: food given away free leaves nothing to pay, so the order never says to pay at the counter.
+  test("says nothing is charged for an order of free food", async ({ page }) => {
+    await addCroissant(page);
+    await page.goto("/vi/cart");
+    await orderAs(page, "Lan", "0900000009");
+    await expect(page).toHaveURL(ORDER_URL);
+    const orderId = page.url().split("/").at(-1);
+    await page.request.post(`/api/__stub/orders/${orderId}/free`);
+    await page.reload();
+
+    const main = page.getByRole("main");
+    const shown = (text: string) => main.getByText(text, { exact: true }).filter({ visible: true });
+    await expect(shown("Không thu tiền").first()).toBeVisible();
+    await expect(shown("Thanh toán tại quầy")).toHaveCount(0);
+    if (isWide(page)) {
+      // The third step of collecting, from 768px (Figma F2 › Cách nhận món).
+      await expect(shown("3. Kiểm món")).toBeVisible();
+      await expect(main.getByText("Tiền mặt hoặc QR của quán")).toHaveCount(0);
+    }
+    await expectNoSeriousA11yViolations(page);
+  });
+
   // Figma D5, D6, D6b (SEC-84): a collected order's customer reports what went wrong, once, and waits for the store.
   test("reports a problem with a collected order, then shows it waiting for the store", async ({
     page,

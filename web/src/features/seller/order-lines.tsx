@@ -83,7 +83,11 @@ export function OrderLines({ order }: { order: OrderBody }) {
           strong
         />
         <Fact label={t("number")} value={`#${order.number}`} />
-        <Fact label={t("payment")} value={t("atCounter")} end />
+        <Fact
+          label={t("payment")}
+          value={t("atCounter", { free: order.payVnd === 0 ? "yes" : "no" })}
+          end
+        />
       </dl>
     </section>
   );

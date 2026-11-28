@@ -100,6 +100,34 @@ void main() {
         expect(find.byKey(testStoreMapKey), findsOneWidget);
       });
 
+      // SEC-211 › Figma F1: free food leaves nothing to pay at the counter.
+      testWidgets('a free order that says nothing is charged', (tester) async {
+        final free = order().copyWith(
+          lines: [sampleOrderLine().copyWith(priceVnd: 0)],
+          totalVnd: 0,
+          payVnd: 0,
+        );
+        await pumpOrder(
+          tester,
+          () async => (order: free, together: const <OrderBody>[]),
+        );
+
+        expect(find.text('Không thu tiền'), findsOneWidget);
+        expect(find.text('Thanh toán tại quầy'), findsNothing);
+      });
+
+      testWidgets('a confirmed order says it is paid at the counter', (
+        tester,
+      ) async {
+        await pumpOrder(
+          tester,
+          () async => (order: order(), together: const <OrderBody>[]),
+        );
+
+        expect(find.text('Thanh toán tại quầy'), findsOneWidget);
+        expect(find.text('Không thu tiền'), findsNothing);
+      });
+
       testWidgets('a ready order with its QR and no cancelling', (
         tester,
       ) async {
