@@ -482,8 +482,8 @@
       "wideGoBody": "{seller} · {address}",
       "wideQr": "2. Show the QR code",
       "wideQrBody": "Or give your name and phone number",
-      "wideTake": "3. Check the dishes, pay",
-      "wideTakeBody": "Cash or the shop's QR code",
+      "wideTake": "{free, select, yes {3. Check the dishes} other {3. Check the dishes, pay}}",
+      "wideTakeBody": "{free, select, yes {Nothing charged} other {Cash or the shop's QR code}}",
       "goTitle": "Go to the till",
       "takeTitle": "Take your food",
       "takeBody": "Bring your own bag",
@@ -1068,7 +1068,7 @@
       "total": "Total",
       "number": "Order number",
       "payment": "Payment",
-      "atCounter": "Cash at the counter",
+      "atCounter": "{free, select, yes {Nothing charged} other {Cash at the counter}}",
       "next": {
         "title": "What to do",
         "preparing": "When the dish is done, tell the customer to come.",
@@ -1905,7 +1905,7 @@
       "detail": {
         "seeStore": "View store",
         "strip": "Order summary",
-        "total": "Paid at the counter",
+        "total": "{free, select, yes {Total} other {Paid at the counter}}",
         "totalNotTaken": "Total (not taken)",
         "units": "Units",
         "unitsNote": "{count, plural, one {# item} other {# items}}",
@@ -1927,7 +1927,7 @@
         "linesCount": "{lines, plural, one {# item} other {# items}} · {units, plural, one {# unit} other {# units}}",
         "originalPrice": "Original price",
         "lineUnits": "× {units} {unit} · -{discount}%",
-        "linesTotal": "Total (paid at the counter)",
+        "linesTotal": "{free, select, yes {Total} other {Total (paid at the counter)}}",
         "history": "Order history",
         "event": {
           "placed": "Ordered",
@@ -1951,7 +1951,7 @@
         "windowOn": "{window} · {day}",
         "place": "Pickup place",
         "payment": "Payment",
-        "atCounter": "Pay at the counter",
+        "atCounter": "{free, select, yes {Nothing charged} other {Pay at the counter}}",
         "discount": "Off · {promotion} · {rule}",
         "payVnd": "Paid at the counter"
       },

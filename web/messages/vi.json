@@ -482,8 +482,8 @@
       "wideGoBody": "{seller} · {address}",
       "wideQr": "2. Đưa mã QR",
       "wideQrBody": "Hoặc đọc tên, số điện thoại",
-      "wideTake": "3. Kiểm món, trả tiền",
-      "wideTakeBody": "Tiền mặt hoặc QR của quán",
+      "wideTake": "{free, select, yes {3. Kiểm món} other {3. Kiểm món, trả tiền}}",
+      "wideTakeBody": "{free, select, yes {Không thu tiền} other {Tiền mặt hoặc QR của quán}}",
       "goTitle": "Đến quầy thu ngân",
       "takeTitle": "Nhận món",
       "takeBody": "Nhớ mang túi riêng",
@@ -1068,7 +1068,7 @@
       "total": "Tổng",
       "number": "Mã đơn",
       "payment": "Thanh toán",
-      "atCounter": "Thu tại quầy",
+      "atCounter": "{free, select, yes {Không thu tiền} other {Thu tại quầy}}",
       "next": {
         "title": "Việc cần làm",
         "preparing": "Món xong thì báo cho khách đến nhận.",
@@ -1905,7 +1905,7 @@
       "detail": {
         "seeStore": "Xem cửa hàng",
         "strip": "Tóm tắt đơn",
-        "total": "Tổng thu tại quầy",
+        "total": "{free, select, yes {Tổng tiền} other {Tổng thu tại quầy}}",
         "totalNotTaken": "Tổng tiền (không thu)",
         "units": "Số phần",
         "unitsNote": "{count} món",
@@ -1927,7 +1927,7 @@
         "linesCount": "{lines} món · {units} phần",
         "originalPrice": "Giá gốc",
         "lineUnits": "× {units} {unit} · -{discount}%",
-        "linesTotal": "Tổng tiền (trả tại quầy)",
+        "linesTotal": "{free, select, yes {Tổng tiền} other {Tổng tiền (trả tại quầy)}}",
         "history": "Lịch sử đơn",
         "event": {
           "placed": "Đặt món",
@@ -1951,7 +1951,7 @@
         "windowOn": "{window} · {day}",
         "place": "Nơi nhận",
         "payment": "Thanh toán",
-        "atCounter": "Trả tại quầy",
+        "atCounter": "{free, select, yes {Không thu tiền} other {Trả tại quầy}}",
         "discount": "Giảm · {promotion} · {rule}",
         "payVnd": "Khách trả tại quầy"
       },

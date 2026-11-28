@@ -277,6 +277,17 @@ test.describe("the order tab of a store", () => {
     await expect(page.getByText("Đã giao cho Lê Thu Hà")).toBeVisible();
   });
 
+  // SEC-211 › Figma F3: an order of food given away free has nothing to take at the counter.
+  test("says nothing is charged for an order of free food", async ({ page }, testInfo) => {
+    const store = await storeNamed(page, "mienphi", testInfo, "Tiệm có đơn miễn phí");
+    await page.goto(`/vi/stores/${store}/orders/or-8-${store}`);
+
+    await expect(page.getByText("Cơm suất tặng", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText("Không thu tiền", { exact: true })).toBeVisible();
+    await expect(page.getByText("Thu tại quầy", { exact: true })).toHaveCount(0);
+    await expectNoSeriousA11yViolations(page);
+  });
+
   // Figma Q5p, O3p (SEC-84): the store reads the problem a customer reported and answers it once.
   test("answers the problem a customer reported with a collected order", async ({
     page,

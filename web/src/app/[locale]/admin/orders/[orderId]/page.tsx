@@ -79,6 +79,8 @@ export default async function OrderPage({
     until: time(order.windowEnd),
   });
   const open = order.status === "confirmed" || order.status === "ready";
+  // A free order leaves nothing to pay at the counter, so its totals and payment do not say so (SEC-211).
+  const paysNothing = { free: order.payVnd === 0 ? "yes" : "no" };
 
   const history: Array<{ key: string; label: string; value: string; done: boolean }> = [
     {
@@ -184,7 +186,7 @@ export default async function OrderPage({
                 <dt className="text-body-sm text-muted-foreground">
                   {notTaken.has(order.status)
                     ? t("orders.detail.totalNotTaken")
-                    : t("orders.detail.total")}
+                    : t("orders.detail.total", paysNothing)}
                 </dt>
                 <dd className="font-display text-price-lg text-foreground">
                   {cost(order.totalVnd)}
@@ -263,7 +265,7 @@ export default async function OrderPage({
                   <Separator />
                   <div className="flex items-center justify-between gap-4">
                     <span className="text-body-sm-strong text-foreground">
-                      {t("orders.detail.linesTotal")}
+                      {t("orders.detail.linesTotal", paysNothing)}
                     </span>
                     <span className="font-display text-price-lg text-foreground">
                       {cost(order.totalVnd)}
@@ -369,7 +371,10 @@ export default async function OrderPage({
                     value={t("orders.detail.windowOn", { window, day: day(order.windowStart) })}
                   />
                   <Fact label={t("orders.detail.place")} value={order.seller.address} />
-                  <Fact label={t("orders.detail.payment")} value={t("orders.detail.atCounter")} />
+                  <Fact
+                    label={t("orders.detail.payment")}
+                    value={t("orders.detail.atCounter", paysNothing)}
+                  />
                 </dl>
               </CardContent>
             </Card>
