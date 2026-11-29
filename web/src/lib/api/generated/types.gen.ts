@@ -1943,13 +1943,21 @@ export type ShiftSummaryBody = {
      */
     unitsCollected: number;
     /**
-     * Portions the store refused or whose window ended without a hand-over; an order cancelled by its customer is in neither
+     * Portions the store refused or whose window ended without a hand-over
      */
     unitsNotCollected: number;
+    /**
+     * Portions of the orders still to collect
+     */
+    unitsOpen: number;
     /**
      * Portions of the offers posted for it, whatever became of them
      */
     unitsPosted: number;
+    /**
+     * Portions posted that no order holds: each offer's, less those of the orders on it that their customer did not cancel, never below zero
+     */
+    unitsUnordered: number;
 };
 
 export type SignInInputBody = {
