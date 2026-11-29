@@ -13,3 +13,4 @@ Design: [design.md](design.md). Tracked in Linear as SEC-209.
 | 7 | Web: the stub backend and the specs | Done, 24 November 2026 |
 | 8 | The module specs and test matrix, `ARCHITECTURE.md`, the roadmap | Done, 24 November 2026 |
 | 9 | Proof against the real service, then merge through a pull request and move this increment to `completed/` | To do |
+| 10 | The portions awaiting collection and those nobody ordered, in the contract, the page, the workbook and the generated clients (SEC-212) | Done, 29 November 2026 |
