@@ -25,8 +25,10 @@ var statusWords = map[order.Status]string{
 
 // summaryHeader and orderHeader head the tables of the workbook.
 var (
-	summaryHeader = []any{"Ca", "Giờ", "Số gian hàng", "Số suất đăng", "Đã nhận", "Không nhận", "Số đơn"}
-	orderHeader   = []any{
+	summaryHeader = []any{
+		"Ca", "Giờ", "Số gian hàng", "Số suất đăng", "Đã nhận", "Không nhận", "Chờ nhận", "Còn lại không đặt", "Số đơn",
+	}
+	orderHeader = []any{
 		"Mã đơn", "Gian hàng", "Khách hàng", "Số điện thoại", "Món đặt", "SL", "Giờ đặt", "Khung nhận", "Trạng thái",
 	}
 )
@@ -126,7 +128,7 @@ func lastColumn(s shiftSheet) string {
 func rangeSheet(r ShiftReport) shiftSheet {
 	s := shiftSheet{
 		name:   sheetShiftSummary,
-		widths: []float64{14, 16, 14, 14, 14, 12, 12, 10},
+		widths: []float64{14, 16, 14, 14, 14, 12, 12, 12, 18, 10},
 	}
 
 	s.add(rangeTitle(r))
@@ -152,7 +154,7 @@ func rangeSheet(r ShiftReport) shiftSheet {
 func daySheet(d ShiftDay) shiftSheet {
 	s := shiftSheet{
 		name:   "Ngày " + d.Day.Format("02-01"),
-		widths: []float64{14, 28, 24, 16, 34, 6, 14, 14, 24},
+		widths: []float64{14, 28, 24, 16, 34, 12, 14, 18, 24},
 	}
 
 	s.add("Second Bite – Báo cáo ngày " + dayText(d.Day))
@@ -198,7 +200,9 @@ func (s *shiftSheet) header(values []any) {
 
 // summaryRow is a summary's cells after the shift's name and hours.
 func summaryRow(name, span string, m ShiftSummary) []any {
-	return []any{name, span, m.Stores, m.UnitsPosted, m.UnitsCollected, m.UnitsNotCollected, m.Orders}
+	return []any{
+		name, span, m.Stores, m.UnitsPosted, m.UnitsCollected, m.UnitsNotCollected, m.UnitsOpen, m.UnitsUnordered, m.Orders,
+	}
 }
 
 // orderRow is an order's cells: text but the units.

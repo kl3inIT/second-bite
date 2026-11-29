@@ -100,31 +100,47 @@ func shiftOrder(number int64, store uuid.UUID, hour, minute int, status order.St
 	}
 }
 
-// twoShiftDays builds the report of two days from eight orders and the posts
-// of the first: the morning, the afternoon with an order of each ending, the
-// night, and one before every shift.
+var earlyPost, morningPost, noonPost, bunPost, nightPost = uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
+
+// on puts every line of o on the offer.
+func on(offerID uuid.UUID, o order.Order) order.Order {
+	for i := range o.Lines {
+		o.Lines[i].OfferID = offerID
+	}
+
+	return o
+}
+
+func shiftPost(id, store uuid.UUID, hour, minute, units int) offer.Post {
+	return offer.Post{ID: id, SellerID: store, Units: units, WindowStart: time.Date(2026, 11, 22, hour, minute, 0, 0, vietnam)}
+}
+
+// twoShiftDays builds the report of two days from eight orders and the five
+// posts of the first: the morning, the afternoon with an order of each ending,
+// the night, and one before every shift.
 func twoShiftDays() ShiftReport {
 	f := ShiftFilter{Since: day, Until: day.AddDate(0, 0, 1), Shifts: DefaultShifts()}
 
 	orders := []order.Order{
-		shiftOrder(1, pho, 11, 59, order.StatusCollected, 2),   // morning
-		shiftOrder(2, pho, 12, 0, order.StatusCollected, 1, 2), // afternoon, 3 portions
-		shiftOrder(3, bun, 12, 30, order.StatusRefused, 1),     // afternoon, not collected
-		shiftOrder(4, bun, 13, 0, order.StatusExpired, 2),      // afternoon, not collected
-		shiftOrder(5, bun, 14, 0, order.StatusCancelled, 4),    // afternoon, in neither
-		shiftOrder(6, bun, 15, 0, order.StatusConfirmed, 5),    // afternoon, still open
-		shiftOrder(7, pho, 23, 59, order.StatusCollected, 1),   // night
-		shiftOrder(8, pho, 3, 0, order.StatusCollected, 1),     // before every shift: the day alone
+		on(morningPost, shiftOrder(1, pho, 11, 59, order.StatusCollected, 2)), // morning
+		on(noonPost, shiftOrder(2, pho, 12, 0, order.StatusCollected, 1, 2)),  // afternoon, 3 portions
+		on(bunPost, shiftOrder(3, bun, 12, 30, order.StatusRefused, 1)),       // afternoon, not collected
+		on(bunPost, shiftOrder(4, bun, 13, 0, order.StatusExpired, 2)),        // afternoon, not collected
+		on(bunPost, shiftOrder(5, bun, 14, 0, order.StatusCancelled, 4)),      // afternoon, its portions unordered
+		on(bunPost, shiftOrder(6, bun, 15, 0, order.StatusConfirmed, 5)),      // afternoon, still open
+		on(nightPost, shiftOrder(7, pho, 23, 59, order.StatusCollected, 1)),   // night
+		on(earlyPost, shiftOrder(8, pho, 3, 0, order.StatusCollected, 1)),     // before every shift: the day alone
 	}
 
-	posts := []offer.PostDay{{Day: day, SellerID: pho, Units: 10}, {Day: day, SellerID: bun, Units: 7}}
-	byShift := [][]offer.PostDay{
-		{{Day: day, SellerID: pho, Units: 3}},
-		{{Day: day, SellerID: pho, Units: 5}, {Day: day, SellerID: bun, Units: 7}},
-		{{Day: day, SellerID: pho, Units: 1}},
+	posts := []offer.Post{
+		shiftPost(earlyPost, pho, 3, 0, 1),
+		shiftPost(morningPost, pho, 11, 59, 3),
+		shiftPost(noonPost, pho, 12, 0, 5),
+		shiftPost(bunPost, bun, 12, 30, 12),
+		shiftPost(nightPost, pho, 23, 59, 1),
 	}
 
-	return buildShiftReport(f, orders, posts, byShift)
+	return buildShiftReport(f, orders, posts)
 }
 
 // TestBuildShiftReportNumbers adds the right statuses and posts to the day
@@ -140,13 +156,17 @@ func TestBuildShiftReportNumbers(t *testing.T) {
 
 	d := r.Days[0]
 
-	if got, want := d.Summary, (ShiftSummary{Stores: 2, UnitsPosted: 17, Orders: 8, UnitsCollected: 2 + 3 + 1 + 1, UnitsNotCollected: 3}); got != want {
-		t.Errorf("the day: %+v, want %+v", got, want)
+	whole := ShiftSummary{
+		Stores: 2, UnitsPosted: 22, Orders: 8, UnitsCollected: 2 + 3 + 1 + 1, UnitsNotCollected: 3,
+		UnitsOpen: 5, UnitsUnordered: 1 + 2 + 4,
+	}
+	if got := d.Summary; got != whole {
+		t.Errorf("the day: %+v, want %+v", got, whole)
 	}
 
 	want := []ShiftSummary{
-		{Stores: 1, UnitsPosted: 3, Orders: 1, UnitsCollected: 2},
-		{Stores: 2, UnitsPosted: 12, Orders: 5, UnitsCollected: 3, UnitsNotCollected: 3},
+		{Stores: 1, UnitsPosted: 3, Orders: 1, UnitsCollected: 2, UnitsUnordered: 1},
+		{Stores: 2, UnitsPosted: 17, Orders: 5, UnitsCollected: 3, UnitsNotCollected: 3, UnitsOpen: 5, UnitsUnordered: 6},
 		{Stores: 1, UnitsPosted: 1, Orders: 1, UnitsCollected: 1},
 	}
 	for i, w := range want {
@@ -155,8 +175,29 @@ func TestBuildShiftReportNumbers(t *testing.T) {
 		}
 	}
 
-	if r.Totals.Orders != 8 || r.Totals.Stores != 2 || r.Totals.UnitsPosted != 17 {
+	if r.Totals != whole {
 		t.Errorf("totals %+v, want the day's, the second day being empty", r.Totals)
+	}
+}
+
+// TestBuildShiftReportUnordered leaves a post nobody ordered wholly unordered,
+// and never counts below zero a portion that a refusal put back on sale and a
+// second order took.
+func TestBuildShiftReportUnordered(t *testing.T) {
+	t.Parallel()
+
+	r := buildShiftReport(
+		ShiftFilter{Since: day, Until: day, Shifts: DefaultShifts()},
+		[]order.Order{
+			on(noonPost, shiftOrder(1, pho, 12, 0, order.StatusRefused, 1)),
+			on(noonPost, shiftOrder(2, pho, 12, 0, order.StatusCollected, 1)),
+		},
+		[]offer.Post{shiftPost(noonPost, pho, 12, 0, 1), shiftPost(bunPost, bun, 13, 0, 2)},
+	)
+
+	want := ShiftSummary{Stores: 2, UnitsPosted: 3, Orders: 2, UnitsCollected: 1, UnitsNotCollected: 1, UnitsUnordered: 2}
+	if got := r.Days[0].Shifts[1].Summary; got != want {
+		t.Errorf("the afternoon: %+v, want %+v", got, want)
 	}
 }
 

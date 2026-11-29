@@ -22,9 +22,8 @@ func TestShiftWorkbook(t *testing.T) {
 
 	r := buildShiftReport(
 		ShiftFilter{Since: day, Until: day.AddDate(0, 0, 1), Shifts: DefaultShifts()},
-		[]order.Order{shiftOrder(1, pho, 11, 59, order.StatusCollected, 2), formula},
-		[]offer.PostDay{{Day: day, SellerID: pho, Units: 9}},
-		[][]offer.PostDay{{{Day: day, SellerID: pho, Units: 4}}, {{Day: day, SellerID: pho, Units: 5}}, nil},
+		[]order.Order{on(morningPost, shiftOrder(1, pho, 11, 59, order.StatusCollected, 2)), on(noonPost, formula)},
+		[]offer.Post{shiftPost(morningPost, pho, 11, 59, 4), shiftPost(noonPost, pho, 12, 30, 5)},
 	)
 
 	body, err := shiftWorkbook(r)
@@ -74,6 +73,12 @@ func checkShiftDaySheet(t *testing.T, f *excelize.File) {
 
 	if got := readCell(t, f, sheet, "C6"); got != "1" {
 		t.Errorf("the afternoon's stores read %q, want 1", got)
+	}
+
+	for cell, want := range map[string]string{"G4": "Chờ nhận", "H4": "Còn lại không đặt", "H5": "2", "H6": "4"} {
+		if got := readCell(t, f, sheet, cell); got != want {
+			t.Errorf("%s reads %q, want %q", cell, got, want)
+		}
 	}
 
 	if _, ok := findCell(t, f, sheet, noOrdersInShift); !ok {
