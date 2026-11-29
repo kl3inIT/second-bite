@@ -19,11 +19,17 @@ abstract class ShiftSummaryBody with _$ShiftSummaryBody {
     /// Portions handed over
     required int unitsCollected,
 
-    /// Portions the store refused or whose window ended without a hand-over; an order cancelled by its customer is in neither
+    /// Portions the store refused or whose window ended without a hand-over
     required int unitsNotCollected,
+
+    /// Portions of the orders still to collect
+    required int unitsOpen,
 
     /// Portions of the offers posted for it, whatever became of them
     required int unitsPosted,
+
+    /// Portions posted that no order holds: each offer's, less those of the orders on it that their customer did not cancel, never below zero
+    required int unitsUnordered,
   }) = _ShiftSummaryBody;
 
   factory ShiftSummaryBody.fromJson(Map<String, Object?> json) =>

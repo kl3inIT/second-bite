@@ -12,7 +12,9 @@ _ShiftSummaryBody _$ShiftSummaryBodyFromJson(Map<String, dynamic> json) =>
       stores: (json['stores'] as num).toInt(),
       unitsCollected: (json['unitsCollected'] as num).toInt(),
       unitsNotCollected: (json['unitsNotCollected'] as num).toInt(),
+      unitsOpen: (json['unitsOpen'] as num).toInt(),
       unitsPosted: (json['unitsPosted'] as num).toInt(),
+      unitsUnordered: (json['unitsUnordered'] as num).toInt(),
     );
 
 Map<String, dynamic> _$ShiftSummaryBodyToJson(_ShiftSummaryBody instance) =>
@@ -21,5 +23,7 @@ Map<String, dynamic> _$ShiftSummaryBodyToJson(_ShiftSummaryBody instance) =>
       'stores': instance.stores,
       'unitsCollected': instance.unitsCollected,
       'unitsNotCollected': instance.unitsNotCollected,
+      'unitsOpen': instance.unitsOpen,
       'unitsPosted': instance.unitsPosted,
+      'unitsUnordered': instance.unitsUnordered,
     };
