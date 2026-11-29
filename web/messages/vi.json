@@ -2330,11 +2330,13 @@
         "posted": "Số suất đăng",
         "collected": "Đã nhận",
         "notCollected": "Không nhận",
+        "open": "Chờ nhận",
+        "unordered": "Còn lại không đặt",
         "wholeDay": "Cả ngày"
       },
       "shift": {
         "title": "{name} ({from}–{until})",
-        "note": "{stores} gian hàng · {posted} suất đăng · {collected} đã nhận · {notCollected} không nhận",
+        "note": "{stores} gian hàng · {posted} suất đăng · {collected} đã nhận · {notCollected} không nhận · {open} chờ nhận · {unordered} còn lại không đặt",
         "empty": "Không có đơn nào trong ca này"
       },
       "orders": {

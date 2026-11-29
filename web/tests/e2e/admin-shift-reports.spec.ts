@@ -42,7 +42,18 @@ test.describe("the admin's report by shift", () => {
 
     const summary = page.getByRole("table", { name: "Tổng hợp cả ngày" });
     await expect(summary.getByRole("row")).toHaveCount(5);
-    await expect(summary.getByRole("row", { name: /Cả ngày/ })).toContainText("22");
+    await expect(summary.getByRole("columnheader", { name: "Còn lại không đặt" })).toBeVisible();
+    // SEC-212: 22 posted are 3 collected, 3 not collected, none awaiting and 16 nobody ordered.
+    await expect(summary.getByRole("row", { name: /Cả ngày/ }).getByRole("cell")).toHaveText([
+      "Cả ngày",
+      "",
+      "2",
+      "22",
+      "3",
+      "3",
+      "0",
+      "16",
+    ]);
 
     const morning = page.getByRole("table", { name: "Đơn của Ca sáng" });
     await expect(morning.getByRole("row")).toHaveCount(2);

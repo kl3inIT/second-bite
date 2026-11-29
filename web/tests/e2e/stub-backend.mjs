@@ -3145,6 +3145,9 @@ function adminShiftReport(url) {
     unitsNotCollected: orders
       .filter((o) => o.status === "expired")
       .reduce((n, o) => n + o.units, 0),
+    // The stub's orders are all over, and none was cancelled: what they do not hold of the posts is left.
+    unitsOpen: 0,
+    unitsUnordered: Math.max(0, posted - orders.reduce((n, o) => n + o.units, 0)),
   });
   const days = [];
   for (
@@ -3197,6 +3200,8 @@ function adminShiftReport(url) {
       orders: all.reduce((n, s) => n + s.orders, 0),
       unitsCollected: all.reduce((n, s) => n + s.unitsCollected, 0),
       unitsNotCollected: all.reduce((n, s) => n + s.unitsNotCollected, 0),
+      unitsOpen: 0,
+      unitsUnordered: all.reduce((n, s) => n + s.unitsUnordered, 0),
     },
     days: days.map(({ day, summary, shifts: blocks }) => ({ day, summary, shifts: blocks })),
   };

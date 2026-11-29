@@ -249,6 +249,8 @@ function DayPanel({
                 <TableHead className="text-right">{t("summary.posted")}</TableHead>
                 <TableHead className="text-right">{t("summary.collected")}</TableHead>
                 <TableHead className="text-right">{t("summary.notCollected")}</TableHead>
+                <TableHead className="text-right">{t("summary.open")}</TableHead>
+                <TableHead className="text-right">{t("summary.unordered")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -297,6 +299,8 @@ function SummaryRow({
       <TableCell className="text-right">{summary.unitsPosted}</TableCell>
       <TableCell className="text-right">{summary.unitsCollected}</TableCell>
       <TableCell className="text-right">{summary.unitsNotCollected}</TableCell>
+      <TableCell className="text-right">{summary.unitsOpen}</TableCell>
+      <TableCell className="text-right">{summary.unitsUnordered}</TableCell>
     </TableRow>
   );
 }
@@ -325,6 +329,8 @@ function ShiftCard({
             posted: block.summary.unitsPosted,
             collected: block.summary.unitsCollected,
             notCollected: block.summary.unitsNotCollected,
+            open: block.summary.unitsOpen,
+            unordered: block.summary.unitsUnordered,
           })}
         </CardDescription>
         <CardAction>
