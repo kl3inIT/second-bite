@@ -56,6 +56,18 @@ func TestShiftWorkbook(t *testing.T) {
 	}
 }
 
+// checkShiftColumns reads the summary's columns of the portions awaiting
+// collection and of those nobody ordered, 2 in the morning and 4 after noon.
+func checkShiftColumns(t *testing.T, f *excelize.File, sheet string) {
+	t.Helper()
+
+	for cell, want := range map[string]string{"G4": "Chờ nhận", "H4": "Còn lại không đặt", "H5": "2", "H6": "4"} {
+		if got := readCell(t, f, sheet, cell); got != want {
+			t.Errorf("%s reads %q, want %q", cell, got, want)
+		}
+	}
+}
+
 // checkShiftDaySheet reads the first day's sheet: its summary and its tables.
 func checkShiftDaySheet(t *testing.T, f *excelize.File) {
 	t.Helper()
@@ -75,11 +87,7 @@ func checkShiftDaySheet(t *testing.T, f *excelize.File) {
 		t.Errorf("the afternoon's stores read %q, want 1", got)
 	}
 
-	for cell, want := range map[string]string{"G4": "Chờ nhận", "H4": "Còn lại không đặt", "H5": "2", "H6": "4"} {
-		if got := readCell(t, f, sheet, cell); got != want {
-			t.Errorf("%s reads %q, want %q", cell, got, want)
-		}
-	}
+	checkShiftColumns(t, f, sheet)
 
 	if _, ok := findCell(t, f, sheet, noOrdersInShift); !ok {
 		t.Error("the night, with no order, does not say so")
