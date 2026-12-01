@@ -3680,11 +3680,19 @@ components:
           format: int64
           type: integer
         unitsNotCollected:
-          description: Portions the store refused or whose window ended without a hand-over; an order cancelled by its customer is in neither
+          description: Portions the store refused or whose window ended without a hand-over
+          format: int64
+          type: integer
+        unitsOpen:
+          description: Portions of the orders still to collect
           format: int64
           type: integer
         unitsPosted:
           description: Portions of the offers posted for it, whatever became of them
+          format: int64
+          type: integer
+        unitsUnordered:
+          description: "Portions posted that no order holds: each offer's, less those of the orders on it that their customer did not cancel, never below zero"
           format: int64
           type: integer
       required:
@@ -3693,6 +3701,8 @@ components:
         - orders
         - unitsCollected
         - unitsNotCollected
+        - unitsOpen
+        - unitsUnordered
       type: object
     SignInInputBody:
       additionalProperties: false

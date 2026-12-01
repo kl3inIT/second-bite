@@ -26,7 +26,9 @@ type shiftSummaryBody struct {
 	UnitsPosted       int `json:"unitsPosted"       doc:"Portions of the offers posted for it, whatever became of them"`
 	Orders            int `json:"orders"            doc:"Orders, however they ended"`
 	UnitsCollected    int `json:"unitsCollected"    doc:"Portions handed over"`
-	UnitsNotCollected int `json:"unitsNotCollected" doc:"Portions the store refused or whose window ended without a hand-over; an order cancelled by its customer is in neither"`
+	UnitsNotCollected int `json:"unitsNotCollected" doc:"Portions the store refused or whose window ended without a hand-over"`
+	UnitsOpen         int `json:"unitsOpen"         doc:"Portions of the orders still to collect"`
+	UnitsUnordered    int `json:"unitsUnordered"    doc:"Portions posted that no order holds: each offer's, less those of the orders on it that their customer did not cancel, never below zero"`
 }
 
 type shiftOrderBody struct {

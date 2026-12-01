@@ -5,7 +5,7 @@ Tracked in Linear as SEC-209. Asked for on 24 November 2026 by the person who ru
 ## 1. What an admin can do
 
 - Open **Báo cáo theo ca** under People in the admin menu, pick a range of days (1 to 31, today and the past) and, if wanted, one store. The page shows **one tab per day** of the range; nothing is scrolled through to reach another day.
-- In a day's tab, from the top: the **day summary** (per shift and for the whole day: stores, portions posted, portions collected, portions not collected), then **one table per shift** listing every order whose pickup window starts in the shift, with its buyer: number, store, customer, phone, dishes, portions, time ordered, pickup window, status. A shift with no order says it has none.
+- In a day's tab, from the top: the **day summary** (per shift and for the whole day: stores, portions posted, collected, not collected, awaiting collection and nobody ordered), then **one table per shift** listing every order whose pickup window starts in the shift, with its buyer: number, store, customer, phone, dishes, portions, time ordered, pickup window, status. A shift with no order says it has none.
 - The shifts are three by default: **Ca sáng 06:00–12:00**, **Ca chiều 12:00–18:00**, **Ca tối 18:00–24:00**. A button on each shift opens a form to **rename the shifts and change their hours** (one to six shifts). The choice is kept in the admin's browser and sent with every request; the server keeps nothing about it.
 - **Xuất Excel** downloads the range as a workbook: a sheet **Tổng hợp** and one sheet per day, with the same shifts, tables and numbers as the screen.
 
@@ -18,7 +18,9 @@ Tracked in Linear as SEC-209. Asked for on 24 November 2026 by the person who ru
   - *Stores*: the distinct stores with a post or an order in it.
   - *Portions posted*: the units of the offers posted for it, whatever became of them (as SEC-80).
   - *Portions collected*: the units of its orders handed over.
-  - *Portions not collected*: the units of its orders the store refused or whose window ended without a hand-over. An order cancelled by its customer is in neither; one still open is in neither.
+  - *Portions not collected*: the units of its orders the store refused or whose window ended without a hand-over.
+  - *Portions awaiting collection* (SEC-212): the units of its orders confirmed or ready.
+  - *Portions nobody ordered* (SEC-212): offer by offer, its units less those of every order on it that its customer did not cancel, never below zero; so a cancelled order's units count here unless another order took them. Posted is the sum of the four above, but for units a refusal for a customer who did not come put back on sale and another order took, which two orders count. Added on 29 November 2026, after the pilot's team read an export in which 89 posted did not come to 69 collected and 15 not collected.
 - **A buyer is the contact copied on the order** (name and phone); an order whose contact was forgotten shows them empty. Admins already read this on the orders list (SEC-135); the page adds no new reader and no new data.
 - **The workbook is built from the same answer as the screen**, so the two never disagree.
 
@@ -38,17 +40,18 @@ Tracked in Linear as SEC-209. Asked for on 24 November 2026 by the person who ru
 
 `since` and `until` are `YYYY-MM-DD`; each `shift` is `HH:MM-HH:MM,Name` and the parameter repeats, in order; without any, the three defaults apply. Failures: `REPORT_SHIFT_RANGE_INVALID` (400, new: a range reversed, ending after today or longer than 31 days) and `REPORT_SHIFTS_INVALID` (400, new): a count, a name, an hour, an order or an overlap that breaks section 2.
 
-The answer: for each day, `day`, `summary` (the whole day), and `shifts[]` of `{name, start, end, summary, orders[]}`; `summary` is `{stores, unitsPosted, unitsCollected, unitsNotCollected, orders}`; an order is `{number, store, customer, phone, dishes, units, orderedAt, windowStart, windowEnd, status}`.
+The answer: for each day, `day`, `summary` (the whole day), and `shifts[]` of `{name, start, end, summary, orders[]}`; `summary` is `{stores, unitsPosted, unitsCollected, unitsNotCollected, unitsOpen, unitsUnordered, orders}`; an order is `{number, store, customer, phone, dishes, units, orderedAt, windowStart, windowEnd, status}`.
 
 ## 4. The workbook
 
-- **Tổng hợp**: the title with the range, then a table with a row per day and per shift (day, shift, hours, stores, posted, collected, not collected) and a total row.
+- **Tổng hợp**: the title with the range, then a table with a row per day and per shift (day, shift, hours, stores, posted, collected, not collected, awaiting, nobody ordered, orders) and a total row.
 - **Ngày dd-mm**: one sheet per day, with its title, the summary table, and a block per shift (the shift's name and hours, its numbers and its orders table). Widths are set, header rows are bold, numbers are numbers, times are text as shown, phone numbers are text (a leading zero stays), and **every text from a person or a store is written as text, never as a formula** (a name starting with `=`, `+`, `-` or `@` cannot run in a spreadsheet; OWASP's formula injection), as the CSV of SEC-80 already does.
+- **A day's two tables share its columns**, so each column takes the wider of what the summary and the orders table need, every header's longest word included: a column sized for the orders' `SL` alone broke the summary's `Không nhận` in the middle of the word.
 - Sheet names stay within Excel's 31 characters and avoid its forbidden ones; the file is built in memory (31 days of a pilot's orders are small) and never written to disk.
 
 ## 5. Data
 
-No migration and no new query. A shift is the part of the day (`platform.Clock`) that the admins' lists and the report already keep what starts in (the report-products-export increment): `offer.PostDays` answers the posts of each shift with its Clock, and `order.ListForAdmins` answers the orders of the range, read whole page by page and cut by the stats module into days and shifts by the start of their windows in Vietnam, the rule the queries apply. The stats module sums and writes. Nothing new is stored: the buyers' name and phone are read from the orders when asked and never logged.
+No migration and no new query. `order.ListForAdmins` answers the orders of the range, read whole page by page, and `offer.PostsBetween` its offers, each with its units and, since SEC-212, its window's start; the stats module cuts both into days and shifts by the start of their windows in Vietnam, the rule the admins' lists and the report apply. The stats module sums and writes. Nothing new is stored: the buyers' name and phone are read from the orders when asked and never logged.
 
 ## 6. Failure behavior
 
@@ -58,10 +61,10 @@ A range or a shift that breaks the rules is refused before anything is read. A r
 
 ## Verification plan
 
-- **Go (`TestService`, run by CI):** an order and a post fall in the shift of their window's start in Vietnam's time, including at the edges (11:59, 12:00, 23:59); one outside every shift is in the day only; the numbers (stores, posted, collected, not collected) over seeded orders in every status; shift validation (count, names, overlap, order, end after start, `24:00`); the range limits; the workbook opens with the sheets named as above, its figures equal the answer's, a name starting with `=` is a string cell, a phone keeps its leading zero.
+- **Go (`TestService`, run by CI):** an order and a post fall in the shift of their window's start in Vietnam's time, including at the edges (11:59, 12:00, 23:59); one outside every shift is in the day only; the numbers (stores, posted, collected, not collected) over seeded orders in every status; shift validation (count, names, overlap, order, end after start, `24:00`); the range limits; the workbook opens with the sheets named as above, its figures equal the answer's, a name starting with `=` is a string cell, a phone keeps its leading zero, and every header's longest word fits its column on both of a day's tables.
 - **Web:** Playwright with axe on the page at 390 and 1440, against the stub backend: the tabs, the tables, the settings form, the download link; run by CI.
 - **Against the real service:** the pilot's days 22 to 24 November exported and compared with the workbook made by hand.
 
 ## Open questions
 
-- Whether *portions not collected* should include the orders customers cancelled; answered by the sponsor's team when they read the first export. Until then they are left out, as above.
+- Whether *portions not collected* should include the orders customers cancelled; answered by the sponsor's team when they read the first export. Until then they are left out, as above; since SEC-212 their units show among those nobody ordered.

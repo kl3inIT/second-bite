@@ -2,7 +2,9 @@ package stats
 
 import (
 	"bytes"
+	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/xuri/excelize/v2"
 
@@ -22,9 +24,8 @@ func TestShiftWorkbook(t *testing.T) {
 
 	r := buildShiftReport(
 		ShiftFilter{Since: day, Until: day.AddDate(0, 0, 1), Shifts: DefaultShifts()},
-		[]order.Order{shiftOrder(1, pho, 11, 59, order.StatusCollected, 2), formula},
-		[]offer.PostDay{{Day: day, SellerID: pho, Units: 9}},
-		[][]offer.PostDay{{{Day: day, SellerID: pho, Units: 4}}, {{Day: day, SellerID: pho, Units: 5}}, nil},
+		[]order.Order{on(morningPost, shiftOrder(1, pho, 11, 59, order.StatusCollected, 2)), on(noonPost, formula)},
+		[]offer.Post{shiftPost(morningPost, pho, 11, 59, 4), shiftPost(noonPost, pho, 12, 30, 5)},
 	)
 
 	body, err := shiftWorkbook(r)
@@ -57,6 +58,53 @@ func TestShiftWorkbook(t *testing.T) {
 	}
 }
 
+// TestShiftSheetHeadWidths reads every head's column: wide enough for the
+// head's longest word. A day's sheet holds two tables in the same columns, and
+// the summary's "Không nhận" once sat in the order table's narrow SL column.
+func TestShiftSheetHeadWidths(t *testing.T) {
+	t.Parallel()
+
+	r := buildShiftReport(
+		ShiftFilter{Since: day, Until: day, Shifts: DefaultShifts()},
+		nil,
+		[]offer.Post{shiftPost(morningPost, pho, 11, 59, 4)},
+	)
+
+	sheets := []shiftSheet{rangeSheet(r)}
+	for _, d := range r.Days {
+		sheets = append(sheets, daySheet(d))
+	}
+
+	for _, s := range sheets {
+		for _, row := range s.headers {
+			for col, head := range s.rows[row-1] {
+				text, ok := head.(string)
+				if !ok {
+					continue
+				}
+
+				for word := range strings.FieldsSeq(text) {
+					if need := float64(utf8.RuneCountInString(word)) + 2; s.widths[col] < need {
+						t.Errorf("%s column %d is %.0f wide, too narrow for %q of %q", s.name, col+1, s.widths[col], word, text)
+					}
+				}
+			}
+		}
+	}
+}
+
+// checkShiftColumns reads the summary's columns of the portions awaiting
+// collection and of those nobody ordered, 2 in the morning and 4 after noon.
+func checkShiftColumns(t *testing.T, f *excelize.File, sheet string) {
+	t.Helper()
+
+	for cell, want := range map[string]string{"G4": "Chờ nhận", "H4": "Còn lại không đặt", "H5": "2", "H6": "4"} {
+		if got := readCell(t, f, sheet, cell); got != want {
+			t.Errorf("%s reads %q, want %q", cell, got, want)
+		}
+	}
+}
+
 // checkShiftDaySheet reads the first day's sheet: its summary and its tables.
 func checkShiftDaySheet(t *testing.T, f *excelize.File) {
 	t.Helper()
@@ -75,6 +123,8 @@ func checkShiftDaySheet(t *testing.T, f *excelize.File) {
 	if got := readCell(t, f, sheet, "C6"); got != "1" {
 		t.Errorf("the afternoon's stores read %q, want 1", got)
 	}
+
+	checkShiftColumns(t, f, sheet)
 
 	if _, ok := findCell(t, f, sheet, noOrdersInShift); !ok {
 		t.Error("the night, with no order, does not say so")

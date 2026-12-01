@@ -127,6 +127,11 @@ type ShiftSummary struct {
 	// units handed over and UnitsNotCollected those the store refused or whose
 	// window ended without a hand-over.
 	Orders, UnitsCollected, UnitsNotCollected int
+	// UnitsOpen are the units of the orders still to collect and UnitsUnordered
+	// those posted that no order holds (SEC-212). With the two above they add
+	// up to UnitsPosted, but for units a refusal put back on sale and another
+	// order took, which two orders count.
+	UnitsOpen, UnitsUnordered int
 }
 
 // ShiftOrder is an order as a shift lists it, with its buyer.
@@ -189,20 +194,13 @@ func (s *Service) ShiftReport(ctx context.Context, f ShiftFilter) (ShiftReport, 
 		return ShiftReport{}, err
 	}
 
-	dayPosts, err := s.offers.PostDays(ctx, since, until, f.SellerID, platform.Clock{})
+	// Read after the orders, so an order placed in between leaves its units unordered rather than uncounted.
+	posts, err := s.offers.PostsBetween(ctx, since, until, f.SellerID, platform.Clock{})
 	if err != nil {
 		return ShiftReport{}, err
 	}
 
-	shiftPosts := make([][]offer.PostDay, len(f.Shifts))
-
-	for i, sh := range f.Shifts {
-		if shiftPosts[i], err = s.offers.PostDays(ctx, since, until, f.SellerID, sh.Clock); err != nil {
-			return ShiftReport{}, err
-		}
-	}
-
-	return buildShiftReport(f, orders, dayPosts, shiftPosts), nil
+	return buildShiftReport(f, orders, posts), nil
 }
 
 // shiftOrders reads every order whose window starts in [since, until), page
@@ -249,9 +247,10 @@ type tally struct {
 
 func newTally() *tally { return &tally{stores: map[uuid.UUID]struct{}{}} }
 
-func (t *tally) post(p offer.PostDay) {
+func (t *tally) post(p offer.Post, unordered int) {
 	t.stores[p.SellerID] = struct{}{}
 	t.sum.UnitsPosted += p.Units
+	t.sum.UnitsUnordered += unordered
 }
 
 func (t *tally) order(o ShiftOrder) {
@@ -263,8 +262,10 @@ func (t *tally) order(o ShiftOrder) {
 		t.sum.UnitsCollected += o.Units
 	case order.StatusRefused, order.StatusExpired:
 		t.sum.UnitsNotCollected += o.Units
-	case order.StatusConfirmed, order.StatusReady, order.StatusCancelled:
-		// Open, or the customer's own doing: in neither.
+	case order.StatusConfirmed, order.StatusReady:
+		t.sum.UnitsOpen += o.Units
+	case order.StatusCancelled:
+		// The customer's own doing: its units went back to the offer.
 	}
 }
 
@@ -296,6 +297,20 @@ func newCut(d time.Time, shifts []Shift) *cut {
 	return c
 }
 
+// post counts p, with its units no order holds, in its day and in the shift
+// holding its window's start, if any.
+func (c *cut) post(p offer.Post, unordered int) {
+	c.whole.post(p, unordered)
+
+	for i, sh := range c.day.Shifts {
+		if sh.holds(p.WindowStart) {
+			c.shifts[i].post(p, unordered)
+
+			return
+		}
+	}
+}
+
 // order counts o in its day and in the shift holding its window's start, if
 // any.
 func (c *cut) order(o ShiftOrder) {
@@ -325,7 +340,7 @@ func (c *cut) finish() ShiftDay {
 
 // buildShiftReport cuts the orders and the posts into the days and shifts of
 // f. It is pure: the service reads, this decides.
-func buildShiftReport(f ShiftFilter, orders []order.Order, dayPosts []offer.PostDay, shiftPosts [][]offer.PostDay) ShiftReport {
+func buildShiftReport(f ShiftFilter, orders []order.Order, posts []offer.Post) ShiftReport {
 	r := ShiftReport{Since: f.Since, Until: f.Until, Shifts: f.Shifts}
 	cuts := map[time.Time]*cut{}
 
@@ -333,17 +348,11 @@ func buildShiftReport(f ShiftFilter, orders []order.Order, dayPosts []offer.Post
 		cuts[d] = newCut(d, f.Shifts)
 	}
 
-	for _, p := range dayPosts {
-		if c, ok := cuts[p.Day]; ok {
-			c.whole.post(p)
-		}
-	}
+	held := heldUnits(orders)
 
-	for i, posts := range shiftPosts {
-		for _, p := range posts {
-			if c, ok := cuts[p.Day]; ok {
-				c.shifts[i].post(p)
-			}
+	for _, p := range posts {
+		if c, ok := cuts[dayOf(p.WindowStart)]; ok {
+			c.post(p, max(0, p.Units-held[p.ID]))
 		}
 	}
 
@@ -363,6 +372,8 @@ func buildShiftReport(f ShiftFilter, orders []order.Order, dayPosts []offer.Post
 		total.sum.Orders += day.Summary.Orders
 		total.sum.UnitsCollected += day.Summary.UnitsCollected
 		total.sum.UnitsNotCollected += day.Summary.UnitsNotCollected
+		total.sum.UnitsOpen += day.Summary.UnitsOpen
+		total.sum.UnitsUnordered += day.Summary.UnitsUnordered
 
 		r.Days = append(r.Days, day)
 	}
@@ -370,6 +381,24 @@ func buildShiftReport(f ShiftFilter, orders []order.Order, dayPosts []offer.Post
 	r.Totals = total.summary()
 
 	return r
+}
+
+// heldUnits adds up, per offer, the units of every order on it but those its
+// customer cancelled.
+func heldUnits(orders []order.Order) map[uuid.UUID]int {
+	held := map[uuid.UUID]int{}
+
+	for _, o := range orders {
+		if o.Status == order.StatusCancelled {
+			continue
+		}
+
+		for _, l := range o.Lines {
+			held[l.OfferID] += l.Units
+		}
+	}
+
+	return held
 }
 
 // compareShiftOrders puts a shift's orders by window, then by number.

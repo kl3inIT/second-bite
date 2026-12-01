@@ -78,7 +78,7 @@ func (s *Service) WeightsOf(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID
 	return weights, nil
 }
 
-// Post is an offer as the admin's analysis reads it.
+// Post is an offer as the admin's analysis and shift report read it.
 type Post struct {
 	ID, SellerID     uuid.UUID
 	SellerName, Name string
@@ -88,6 +88,8 @@ type Post struct {
 	// PriceVND and OriginalPriceVND give its discount; 0 is food given away.
 	PriceVND, OriginalPriceVND int64
 	PostedAt                   time.Time
+	// WindowStart is when its collection window starts.
+	WindowStart time.Time
 	// Ended is true once it is closed, withdrawn or its window is over.
 	Ended bool
 }
@@ -112,7 +114,7 @@ func (s *Service) PostsBetween(ctx context.Context, since, until time.Time, sell
 		posts[i] = Post{
 			ID: r.ID, SellerID: r.SellerID, SellerName: r.SellerName, Name: r.Name, Unit: r.Unit, Kind: Kind(r.Kind),
 			Units: int(r.Units), UnitsLeft: int(r.UnitsLeft), PriceVND: r.PriceVnd, OriginalPriceVND: r.OriginalPriceVnd,
-			PostedAt: r.CreatedAt, Ended: r.Ended,
+			PostedAt: r.CreatedAt, WindowStart: r.WindowStart, Ended: r.Ended,
 		}
 	}
 

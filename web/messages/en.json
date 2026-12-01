@@ -2330,11 +2330,13 @@
         "posted": "Portions posted",
         "collected": "Collected",
         "notCollected": "Not collected",
+        "open": "Awaiting",
+        "unordered": "Left, not ordered",
         "wholeDay": "Whole day"
       },
       "shift": {
         "title": "{name} ({from}–{until})",
-        "note": "{stores} stores · {posted} portions posted · {collected} collected · {notCollected} not collected",
+        "note": "{stores} stores · {posted} portions posted · {collected} collected · {notCollected} not collected · {open} awaiting · {unordered} left, not ordered",
         "empty": "No orders in this shift"
       },
       "orders": {
