@@ -46,6 +46,7 @@ The answer: for each day, `day`, `summary` (the whole day), and `shifts[]` of `{
 
 - **Tổng hợp**: the title with the range, then a table with a row per day and per shift (day, shift, hours, stores, posted, collected, not collected, awaiting, nobody ordered, orders) and a total row.
 - **Ngày dd-mm**: one sheet per day, with its title, the summary table, and a block per shift (the shift's name and hours, its numbers and its orders table). Widths are set, header rows are bold, numbers are numbers, times are text as shown, phone numbers are text (a leading zero stays), and **every text from a person or a store is written as text, never as a formula** (a name starting with `=`, `+`, `-` or `@` cannot run in a spreadsheet; OWASP's formula injection), as the CSV of SEC-80 already does.
+- **A day's two tables share its columns**, so each column takes the wider of what the summary and the orders table need, every header's longest word included: a column sized for the orders' `SL` alone broke the summary's `Không nhận` in the middle of the word.
 - Sheet names stay within Excel's 31 characters and avoid its forbidden ones; the file is built in memory (31 days of a pilot's orders are small) and never written to disk.
 
 ## 5. Data
@@ -60,7 +61,7 @@ A range or a shift that breaks the rules is refused before anything is read. A r
 
 ## Verification plan
 
-- **Go (`TestService`, run by CI):** an order and a post fall in the shift of their window's start in Vietnam's time, including at the edges (11:59, 12:00, 23:59); one outside every shift is in the day only; the numbers (stores, posted, collected, not collected) over seeded orders in every status; shift validation (count, names, overlap, order, end after start, `24:00`); the range limits; the workbook opens with the sheets named as above, its figures equal the answer's, a name starting with `=` is a string cell, a phone keeps its leading zero.
+- **Go (`TestService`, run by CI):** an order and a post fall in the shift of their window's start in Vietnam's time, including at the edges (11:59, 12:00, 23:59); one outside every shift is in the day only; the numbers (stores, posted, collected, not collected) over seeded orders in every status; shift validation (count, names, overlap, order, end after start, `24:00`); the range limits; the workbook opens with the sheets named as above, its figures equal the answer's, a name starting with `=` is a string cell, a phone keeps its leading zero, and every header's longest word fits its column on both of a day's tables.
 - **Web:** Playwright with axe on the page at 390 and 1440, against the stub backend: the tabs, the tables, the settings form, the download link; run by CI.
 - **Against the real service:** the pilot's days 22 to 24 November exported and compared with the workbook made by hand.
 

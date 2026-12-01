@@ -2,7 +2,9 @@ package stats
 
 import (
 	"bytes"
+	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/xuri/excelize/v2"
 
@@ -53,6 +55,41 @@ func TestShiftWorkbook(t *testing.T) {
 
 	if got := shiftWorkbookName(r); got != "bao-cao-theo-ca-2026-11-22-den-2026-11-23.xlsx" {
 		t.Errorf("named %q", got)
+	}
+}
+
+// TestShiftSheetHeadWidths reads every head's column: wide enough for the
+// head's longest word. A day's sheet holds two tables in the same columns, and
+// the summary's "Không nhận" once sat in the order table's narrow SL column.
+func TestShiftSheetHeadWidths(t *testing.T) {
+	t.Parallel()
+
+	r := buildShiftReport(
+		ShiftFilter{Since: day, Until: day, Shifts: DefaultShifts()},
+		nil,
+		[]offer.Post{shiftPost(morningPost, pho, 11, 59, 4)},
+	)
+
+	sheets := []shiftSheet{rangeSheet(r)}
+	for _, d := range r.Days {
+		sheets = append(sheets, daySheet(d))
+	}
+
+	for _, s := range sheets {
+		for _, row := range s.headers {
+			for col, head := range s.rows[row-1] {
+				text, ok := head.(string)
+				if !ok {
+					continue
+				}
+
+				for word := range strings.FieldsSeq(text) {
+					if need := float64(utf8.RuneCountInString(word)) + 2; s.widths[col] < need {
+						t.Errorf("%s column %d is %.0f wide, too narrow for %q of %q", s.name, col+1, s.widths[col], word, text)
+					}
+				}
+			}
+		}
 	}
 }
 

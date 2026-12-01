@@ -33,6 +33,14 @@ var (
 	}
 )
 
+// summaryWidths and orderWidths are the columns each of a day's two tables
+// needs, every head's longest word included: a column shared by both tables
+// takes the wider of the two, or a head breaks in the middle of a word.
+var (
+	summaryWidths = []float64{16, 14, 14, 14, 14, 14, 14, 20, 12}
+	orderWidths   = []float64{14, 28, 24, 16, 34, 12, 14, 18, 24}
+)
+
 // shiftSheet is a sheet with what styles it: the rows of its title, of its
 // block titles and of its tables' headers, counted from 1.
 type shiftSheet struct {
@@ -117,6 +125,26 @@ func styleSheet(f *excelize.File, s shiftSheet, title, header int) error {
 	return nil
 }
 
+// widerColumns takes, column by column, the wider of two tables' widths.
+func widerColumns(a, b []float64) []float64 {
+	wide := make([]float64, 0, max(len(a), len(b)))
+
+	for i := range max(len(a), len(b)) {
+		var x, y float64
+		if i < len(a) {
+			x = a[i]
+		}
+
+		if i < len(b) {
+			y = b[i]
+		}
+
+		wide = append(wide, max(x, y))
+	}
+
+	return wide
+}
+
 // lastColumn names the last column a sheet's tables use.
 func lastColumn(s shiftSheet) string {
 	name, _ := excelize.ColumnNumberToName(len(s.widths))
@@ -128,7 +156,7 @@ func lastColumn(s shiftSheet) string {
 func rangeSheet(r ShiftReport) shiftSheet {
 	s := shiftSheet{
 		name:   sheetShiftSummary,
-		widths: []float64{14, 16, 14, 14, 14, 12, 12, 12, 18, 10},
+		widths: append([]float64{14}, summaryWidths...),
 	}
 
 	s.add(rangeTitle(r))
@@ -154,7 +182,7 @@ func rangeSheet(r ShiftReport) shiftSheet {
 func daySheet(d ShiftDay) shiftSheet {
 	s := shiftSheet{
 		name:   "Ngày " + d.Day.Format("02-01"),
-		widths: []float64{14, 28, 24, 16, 34, 12, 14, 18, 24},
+		widths: widerColumns(summaryWidths, orderWidths),
 	}
 
 	s.add("Second Bite – Báo cáo ngày " + dayText(d.Day))
