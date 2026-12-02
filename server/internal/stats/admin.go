@@ -136,6 +136,7 @@ func RegisterAdminOperations(admin huma.API, s *Service) {
 		if err != nil {
 			return nil, err
 		}
+
 		body, err := reportWorkbook(r, a, f.SellerID != nil, details)
 		if err != nil {
 			return nil, err

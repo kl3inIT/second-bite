@@ -127,6 +127,7 @@ test.describe("the admin's report", () => {
     await expect(
       feedback.getByText("Khách hay hỏi giờ lấy, nên hiện giờ ngay trên mã QR."),
     ).toBeVisible();
+    await expect(page.getByRole("progressbar", { name: "Tỉ lệ bán hết" })).toBeVisible();
     await expectNoSeriousA11yViolations(page);
   });
 

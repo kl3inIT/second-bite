@@ -21,9 +21,9 @@ const (
 
 // The words of the file, in Vietnamese: it is pasted into the sponsor's sheet.
 var csvHeader = []string{
-	"Ngày", "Cửa hàng", "Lượt mở trang", "Người mở", "Lượt vào từ QR", "Món đăng", wordUnitsPosted,
-	"Đơn giữ", "Phần giữ", "Đơn đã lấy", wordUnitsCollected, "Đơn huỷ", "Quán từ chối", "Khách không đến",
-	"Tỉ lệ lấy (%)", "Tiền thu tại quầy (đồng)", "Tài khoản mới", "Khách đặt lần đầu",
+	wordDay, wordStore, wordViews, "Người mở", "Lượt vào từ QR", "Món đăng", wordUnitsPosted,
+	wordHeld, "Phần giữ", wordCollected, wordUnitsCollected, "Đơn huỷ", "Quán từ chối", "Khách không đến",
+	"Tỉ lệ lấy (%)", "Tiền thu tại quầy (đồng)", wordNewAccounts, wordNewCustomers,
 	"Ngày có đăng", "Ngày đăng đủ 7 phần", "Khách nhận đơn", "Khách mua lại",
 	"Giá gốc phần đã lấy (đồng)", "Khách tiết kiệm (đồng)", "Bù giảm giá (đồng)", "Thực phẩm được cứu (gam)",
 }

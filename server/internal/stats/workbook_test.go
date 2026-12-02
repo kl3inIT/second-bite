@@ -56,20 +56,25 @@ func TestReportWorkbook(t *testing.T) {
 
 func checkWorkbookCharts(t *testing.T, body []byte, f *excelize.File) {
 	t.Helper()
+
 	if readCell(t, f, sheetCharts, "A2") != "19/10/2026" ||
 		readCell(t, f, sheetCharts, "A3") != "20/10/2026" {
 		t.Fatal("chart dates are not in chronological order")
 	}
+
 	book, err := zip.NewReader(bytes.NewReader(body), int64(len(body)))
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	var charts int
+
 	for _, file := range book.File {
 		if strings.HasPrefix(file.Name, "xl/charts/chart") && strings.HasSuffix(file.Name, ".xml") {
 			charts++
 		}
 	}
+
 	if charts != 6 {
 		t.Errorf("workbook contains %d charts, want six", charts)
 	}
