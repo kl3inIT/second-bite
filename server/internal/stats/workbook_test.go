@@ -1,7 +1,10 @@
 package stats
 
 import (
+	"archive/zip"
 	"bytes"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/xuri/excelize/v2"
@@ -26,7 +29,7 @@ func TestReportWorkbook(t *testing.T) {
 		},
 	}
 
-	body, err := reportWorkbook(twoDays(), a, false)
+	body, err := reportWorkbook(twoDays(), a, false, workbookDetails{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -38,15 +41,37 @@ func TestReportWorkbook(t *testing.T) {
 	defer f.Close() //nolint:errcheck // read from memory
 
 	want := []string{sheetSummary, sheetDays, sheetKinds, sheetDiscount, sheetDishes, sheetFailures, sheetSlots}
-	if got := f.GetSheetList(); len(got) != len(want) || got[0] != sheetSummary || got[6] != sheetSlots {
+	if got := f.GetSheetList(); len(got) <= len(want) || !slices.Equal(got[:len(want)], want) {
 		t.Fatalf("sheets %q, want %q", got, want)
 	}
 
 	checkWorkbookSummary(t, f)
 	checkWorkbookAnalysis(t, f)
+	checkWorkbookCharts(t, body, f)
 
 	if got := workbookName(twoDays()); got != "bao-cao-2026-10-19-den-2026-10-20.xlsx" {
 		t.Errorf("named %q", got)
+	}
+}
+
+func checkWorkbookCharts(t *testing.T, body []byte, f *excelize.File) {
+	t.Helper()
+	if readCell(t, f, sheetCharts, "A2") != "19/10/2026" ||
+		readCell(t, f, sheetCharts, "A3") != "20/10/2026" {
+		t.Fatal("chart dates are not in chronological order")
+	}
+	book, err := zip.NewReader(bytes.NewReader(body), int64(len(body)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var charts int
+	for _, file := range book.File {
+		if strings.HasPrefix(file.Name, "xl/charts/chart") && strings.HasSuffix(file.Name, ".xml") {
+			charts++
+		}
+	}
+	if charts != 6 {
+		t.Errorf("workbook contains %d charts, want six", charts)
 	}
 }
 

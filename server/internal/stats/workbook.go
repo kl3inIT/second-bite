@@ -14,12 +14,13 @@ import (
 // The workbook's sheets, in Vietnamese as the CSV is.
 const (
 	sheetSummary  = "Tổng quan"
-	sheetDays     = "Theo ngày và cửa hàng"
+	sheetDays     = "Dữ liệu chi tiết"
 	sheetKinds    = "Theo loại món"
 	sheetDiscount = "Mức giảm giá"
 	sheetDishes   = "Món"
 	sheetFailures = "Đơn không thành"
 	sheetSlots    = "Thứ và giờ"
+	sheetCharts   = "Biểu đồ theo ngày"
 )
 
 // contentTypeXLSX is a workbook's media type.
@@ -61,12 +62,17 @@ type sheet struct {
 // reportWorkbook writes the report and its analysis as an .xlsx workbook: a
 // summary, the CSV's rows, then a sheet per part of the analysis. Figures are
 // numbers, so the sponsor can add them up; names are text, never formulas.
-func reportWorkbook(r Report, a Analysis, oneStore bool) ([]byte, error) {
+func reportWorkbook(r Report, a Analysis, oneStore bool, details workbookDetails) ([]byte, error) {
 	f := excelize.NewFile()
 	defer f.Close() //nolint:errcheck // an in-memory file holds nothing to release
 
+	summary := summaryRows(r, oneStore)
+	if !details.previous.Since.IsZero() {
+		summary = append(summary, []any{}, []any{"So sánh với kỳ trước"}, []any{})
+		summary = append(summary, comparisonRows(r, details.previous)...)
+	}
 	sheets := []sheet{
-		{sheetSummary, summaryRows(r, oneStore)},
+		{sheetSummary, summary},
 		{sheetDays, cells(reportRows(r, oneStore, func(name string) string { return name }))},
 		{sheetKinds, kindRows(a)},
 		{sheetDiscount, discountRows(a)},
@@ -74,11 +80,22 @@ func reportWorkbook(r Report, a Analysis, oneStore bool) ([]byte, error) {
 		{sheetFailures, failureRows(a)},
 		{sheetSlots, slotRows(a)},
 	}
+	sheets = append(sheets, workbookExtraSheets(r, a, details)...)
 
+	styles, err := newWorkbookStyles(f)
+	if err != nil {
+		return nil, err
+	}
 	for i, s := range sheets {
 		if err := addSheet(f, i, s); err != nil {
 			return nil, err
 		}
+		if err := styles.apply(f, s); err != nil {
+			return nil, fmt.Errorf("formatting the sheet %q: %w", s.name, err)
+		}
+	}
+	if err := addDailyCharts(f, len(r.Days)); err != nil {
+		return nil, err
 	}
 
 	buf, err := f.WriteToBuffer()
