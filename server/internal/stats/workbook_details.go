@@ -78,7 +78,8 @@ func comparisonRows(r, previous Report) [][]any {
 func customerWorkbookRows(r Report, a Analysis) [][]any {
 	c := r.Totals
 	rows := [][]any{{"Chỉ số", "Giá trị"}, {"Người truy cập", c.People}, {"Đơn giữ", c.Held},
-		{"Đơn đã lấy", c.Collected}, {"Đơn giữ trên 100 người", share(c.Held, c.People)},
+		{"Đơn đã lấy", c.Collected}, {"Khách tự xác nhận đã nhận món", c.CollectedByCustomer},
+		{"Đơn giữ trên 100 người", share(c.Held, c.People)},
 		{"Tỉ lệ lấy (%)", share(c.Collected, c.Held)}, {"Tài khoản mới", c.NewAccounts},
 		{"Khách đặt lần đầu", c.NewCustomers}, {"Tổng tài khoản", r.Accounts},
 		{"Khách nhận đơn", r.Customers}, {"Khách mua lại", r.Returning}, {"Tỉ lệ mua lại (%)", share(r.Returning, r.Customers)}}

@@ -265,19 +265,21 @@ test.describe("the admin's report", () => {
   });
 
   test("Xuất báo cáo downloads the Excel workbook from the server", async ({ page }) => {
-    await page.goto("/vi/admin/reports");
+    const day = "2026-12-01";
+    await page.goto(`/vi/admin/reports?from=${day}&to=${day}&timeFrom=17:00&timeUntil=22:00`);
     await (await hydrated(page.getByRole("button", { name: "Xuất báo cáo" }))).click();
     const dialog = page.getByRole("dialog", { name: "Xuất báo cáo" });
     // The choice is pressed where a person presses it: its icon covers the radio until chosen.
     await dialog.getByText("Excel", { exact: true }).click();
     const link = dialog.getByRole("link", { name: "Xuất" });
-    await expect(link).toHaveAttribute("href", /^\/api\/admin\/reports\/workbook\?/);
+    await expect(link).toHaveAttribute(
+      "href",
+      /\/api\/admin\/reports\/workbook\?timeFrom=17%3A00&timeUntil=22%3A00&since=2026-12-01&until=2026-12-01$/,
+    );
 
     const download = page.waitForEvent("download");
     await link.click();
-    expect((await download).suggestedFilename()).toMatch(
-      /^bao-cao-\d{4}-\d{2}-\d{2}-den-\d{4}-\d{2}-\d{2}\.xlsx$/,
-    );
+    expect((await download).suggestedFilename()).toBe(`bao-cao-${day}-den-${day}.xlsx`);
   });
 
   test("Xuất báo cáo opens the print page with the parts ticked", async ({ page }) => {
