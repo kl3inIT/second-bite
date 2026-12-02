@@ -13,13 +13,25 @@ import (
 
 // The workbook's sheets, in Vietnamese as the CSV is.
 const (
-	sheetSummary  = "Tổng quan"
-	sheetDays     = "Theo ngày và cửa hàng"
-	sheetKinds    = "Theo loại món"
-	sheetDiscount = "Mức giảm giá"
-	sheetDishes   = "Món"
-	sheetFailures = "Đơn không thành"
-	sheetSlots    = "Thứ và giờ"
+	wordDay          = "Ngày"
+	wordStore        = "Cửa hàng"
+	wordPeople       = "Người truy cập"
+	wordViews        = "Lượt mở trang"
+	wordLeftover     = "Phần dư"
+	wordHeld         = "Đơn giữ"
+	wordCollected    = "Đơn đã lấy"
+	wordNewCustomers = "Khách đặt lần đầu"
+	wordNewAccounts  = "Tài khoản mới"
+	workbookBlue     = "0061AF"
+	workbookPattern  = "pattern"
+	sheetSummary     = "Tổng quan"
+	sheetDays        = "Dữ liệu chi tiết"
+	sheetKinds       = "Theo loại món"
+	sheetDiscount    = "Mức giảm giá"
+	sheetDishes      = "Món"
+	sheetFailures    = "Đơn không thành"
+	sheetSlots       = "Thứ và giờ"
+	sheetCharts      = "Biểu đồ theo ngày"
 )
 
 // contentTypeXLSX is a workbook's media type.
@@ -61,12 +73,18 @@ type sheet struct {
 // reportWorkbook writes the report and its analysis as an .xlsx workbook: a
 // summary, the CSV's rows, then a sheet per part of the analysis. Figures are
 // numbers, so the sponsor can add them up; names are text, never formulas.
-func reportWorkbook(r Report, a Analysis, oneStore bool) ([]byte, error) {
+func reportWorkbook(r Report, a Analysis, oneStore bool, details workbookDetails) ([]byte, error) {
 	f := excelize.NewFile()
 	defer f.Close() //nolint:errcheck // an in-memory file holds nothing to release
 
+	summary := summaryRows(r, oneStore)
+	if !details.previous.Since.IsZero() {
+		summary = append(summary, []any{}, []any{"So sánh với kỳ trước"}, []any{})
+		summary = append(summary, comparisonRows(r, details.previous)...)
+	}
+
 	sheets := []sheet{
-		{sheetSummary, summaryRows(r, oneStore)},
+		{sheetSummary, summary},
 		{sheetDays, cells(reportRows(r, oneStore, func(name string) string { return name }))},
 		{sheetKinds, kindRows(a)},
 		{sheetDiscount, discountRows(a)},
@@ -74,11 +92,25 @@ func reportWorkbook(r Report, a Analysis, oneStore bool) ([]byte, error) {
 		{sheetFailures, failureRows(a)},
 		{sheetSlots, slotRows(a)},
 	}
+	sheets = append(sheets, workbookExtraSheets(r, a, details)...)
+
+	styles, err := newWorkbookStyles(f)
+	if err != nil {
+		return nil, err
+	}
 
 	for i, s := range sheets {
 		if err := addSheet(f, i, s); err != nil {
 			return nil, err
 		}
+
+		if err := styles.apply(f, s); err != nil {
+			return nil, fmt.Errorf("formatting the sheet %q: %w", s.name, err)
+		}
+	}
+
+	if err := addDailyCharts(f, len(r.Days)); err != nil {
+		return nil, err
 	}
 
 	buf, err := f.WriteToBuffer()
@@ -156,19 +188,19 @@ func summaryRows(r Report, oneStore bool) [][]any {
 
 	rows := [][]any{
 		{"Báo cáo Second Bite", r.Since.Format(time.DateOnly) + " đến " + r.Until.Format(time.DateOnly)},
-		{"Cửa hàng", scope},
+		{wordStore, scope},
 		{"Khung giờ nhận", hours},
-		{"Người truy cập", c.People},
-		{"Lượt mở trang", c.Views},
+		{wordPeople, c.People},
+		{wordViews, c.Views},
 		{"Lượt vào từ QR", c.QRViews},
 		{"Món đăng", c.Offers},
 		{wordUnitsPosted, c.UnitsPosted},
 		{"Phần được đặt", c.UnitsHeld},
 		{wordUnitsCollected, c.UnitsCollected},
-		{"Phần dư", max(c.UnitsPosted-c.UnitsCollected, 0)},
+		{wordLeftover, max(c.UnitsPosted-c.UnitsCollected, 0)},
 		{wordShareSold, share(c.UnitsCollected, c.UnitsPosted)},
-		{"Đơn giữ", c.Held},
-		{"Đơn đã lấy", c.Collected},
+		{wordHeld, c.Held},
+		{wordCollected, c.Collected},
 		{"Tỉ lệ lấy (%)", share(c.Collected, c.Held)},
 		{"Đơn huỷ", c.Cancelled},
 		{"Quán từ chối", c.Refused},
@@ -183,7 +215,7 @@ func summaryRows(r Report, oneStore bool) [][]any {
 
 	if !oneStore {
 		rows = append(rows,
-			[]any{"Tài khoản mới", c.NewAccounts}, []any{"Khách đặt lần đầu", c.NewCustomers},
+			[]any{wordNewAccounts, c.NewAccounts}, []any{wordNewCustomers, c.NewCustomers},
 			[]any{"Tổng tài khoản", r.Accounts}, []any{"Khách nhận đơn", r.Customers}, []any{"Khách mua lại", r.Returning})
 	}
 
@@ -214,7 +246,7 @@ func discountRows(a Analysis) [][]any {
 }
 
 func dishRows(a Analysis) [][]any {
-	rows := [][]any{{"Xếp hạng", "Món", "Cửa hàng", "Đơn vị", wordUnitsPosted, wordUnitsCollected, "Phần dư"}}
+	rows := [][]any{{"Xếp hạng", "Món", wordStore, "Đơn vị", wordUnitsPosted, wordUnitsCollected, wordLeftover}}
 
 	for _, list := range []struct {
 		title  string
@@ -252,7 +284,7 @@ func slotRows(a Analysis) [][]any {
 		first, last = min(first, s.Hour), max(last, s.Hour)
 	}
 
-	header := []any{"Đơn giữ"}
+	header := []any{wordHeld}
 	for h := first; h <= last; h++ {
 		header = append(header, fmt.Sprintf("%dh", h))
 	}

@@ -70,7 +70,7 @@ func shiftWorkbook(r ShiftReport) ([]byte, error) {
 
 	header, err := f.NewStyle(&excelize.Style{
 		Font:      &excelize.Font{Bold: true},
-		Fill:      excelize.Fill{Type: "pattern", Pattern: 1, Color: []string{"D8F0FA"}},
+		Fill:      excelize.Fill{Type: workbookPattern, Pattern: 1, Color: []string{"D8F0FA"}},
 		Alignment: &excelize.Alignment{Vertical: "center", WrapText: true},
 	})
 	if err != nil {
@@ -163,7 +163,7 @@ func rangeSheet(r ShiftReport) shiftSheet {
 	s.titles = append(s.titles, 1)
 	s.add(shiftsLine(r.Shifts))
 	s.add()
-	s.header(append([]any{"Ngày"}, summaryHeader...))
+	s.header(append([]any{wordDay}, summaryHeader...))
 
 	for _, d := range r.Days {
 		for _, b := range d.Shifts {

@@ -132,7 +132,12 @@ func RegisterAdminOperations(admin huma.API, s *Service) {
 			return nil, err
 		}
 
-		body, err := reportWorkbook(r, a, f.SellerID != nil)
+		details, err := s.workbookDetails(ctx, f)
+		if err != nil {
+			return nil, err
+		}
+
+		body, err := reportWorkbook(r, a, f.SellerID != nil, details)
 		if err != nil {
 			return nil, err
 		}

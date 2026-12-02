@@ -32,5 +32,7 @@ The user approved HTML previews of the posts page and the report on 22 November 
 
 ## Verification
 
+The approved workbook layout puts the detailed rows beside the summary and highlights site totals and store subtotals. It compares the previous period on the left, preserves the store and hour filters, and includes six charts using the selected period's daily rows. The workbook uses the same ratings and feedback filters as the report page.
+
 - Go: `TestOrder` › admins count what became of posts' units, the report counts the days (worth, outcomes, analysis reads); `TestAnalyse`, `TestDiscountBandAndMedian`, `TestReportCSVImpact`, `TestReportWorkbook`; `TestService` › the report counts a store's views, posts and orders, through the API.
 - Web: `report-numbers.test.ts`; `admin-offers.spec.ts` and `admin-reports.spec.ts`, each page checked with axe.
