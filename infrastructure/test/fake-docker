@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+# A stand-in for the docker CLI that deploy-test.sh puts first on deploy.sh's PATH. It keeps the containers of the
+# host in $FAKE_DOCKER_STATE/containers/<name> as "<image> <running|exited>", answers only what deploy.sh asks, and
+# appends each call to $FAKE_DOCKER_STATE/calls. The test arranges a failure or a signal with files in that directory:
+#   fail-pg_dump        pg_dump fails;
+#   broken-images       a compose up that would run one of these images fails after replacing the containers;
+#   signal-after-stop   holds a signal name sent to deploy.sh once `compose stop server` has stopped the server.
+set -euo pipefail
+state=${FAKE_DOCKER_STATE:?}
+printf '%s\n' "$*" >>"$state/calls"
+
+revision_of() {
+    awk -v image="$1" '$1 == image { print $2 }' "$state/revisions"
+}
+
+set_container() {
+    printf '%s %s\n' "$2" "$3" >"$state/containers/$1"
+}
+
+compose() {
+    local project="" env_files=() files=()
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --project-name) project=$2; shift 2 ;;
+            --env-file) env_files+=("$2"); shift 2 ;;
+            --file) files+=("$2"); shift 2 ;;
+            *) break ;;
+        esac
+    done
+    local command=$1
+    shift
+    case "$command" in
+        config) ;;
+        stop)
+            [[ "$*" == server ]] || { echo "fake docker: unexpected stop $*" >&2; exit 2; }
+            local image _
+            read -r image _ <"$state/containers/$project-server"
+            echo " Container $project-server Stopping" >&2
+            set_container "$project-server" "$image" exited
+            echo " Container $project-server Stopped" >&2
+            if [[ -f "$state/signal-after-stop" ]]; then
+                kill -s "$(cat "$state/signal-after-stop")" "$PPID"
+            fi
+            ;;
+        up)
+            # The last --env-file that names an image wins, as in Compose.
+            local env_file service variable image value services=(server web)
+            if [[ "${files[-1]}" == */compose.staging.yaml ]]; then
+                services+=(preview)
+            fi
+            set_container "$project-postgres" postgis running
+            for service in "${services[@]}"; do
+                variable="SECONDBITE_${service^^}_IMAGE"
+                image=""
+                for env_file in "${env_files[@]}"; do
+                    value=$(sed --quiet "s/^$variable=//p" "$env_file" | tail -n 1)
+                    if [[ -n "$value" ]]; then
+                        image=$value
+                    fi
+                done
+                [[ -n "$image" ]] || { echo "fake docker: no image for $service" >&2; exit 2; }
+                echo " Container $project-$service Started" >&2
+                if [[ -f "$state/broken-images" ]] && grep --quiet --fixed-strings --line-regexp "$image" "$state/broken-images"; then
+                    set_container "$project-$service" "$image" exited
+                    echo "container $project-$service is unhealthy" >&2
+                    exit 1
+                fi
+                set_container "$project-$service" "$image" running
+            done
+            ;;
+        *) echo "fake docker: unexpected compose $command" >&2; exit 2 ;;
+    esac
+}
+
+case "$1" in
+    login) cat >/dev/null ;;
+    logout | pull) ;;
+    image)
+        case "$2" in
+            inspect) revision_of "${*: -1}" ;;
+            ls | rm) ;;
+            *) exit 2 ;;
+        esac
+        ;;
+    inspect)
+        format=$3 name=$4
+        [[ -f "$state/containers/$name" ]] || { echo "Error: No such object: $name" >&2; exit 1; }
+        read -r image status <"$state/containers/$name"
+        running=false
+        [[ "$status" == running ]] && running=true
+        case "$format" in
+            '{{.State.Running}}') echo "$running" ;;
+            '{{.State.Running}} {{.Config.Image}}') echo "$running $image" ;;
+            *org.opencontainers.image.revision*) revision_of "$image" ;;
+            *) echo "fake docker: unexpected format $format" >&2; exit 2 ;;
+        esac
+        ;;
+    exec)
+        if [[ "$*" == *pg_dump* ]]; then
+            [[ ! -f "$state/fail-pg_dump" ]] || { echo "pg_dump: error: connection failed" >&2; exit 1; }
+            echo "PGDMP"
+        else
+            cat >/dev/null
+        fi
+        ;;
+    compose) shift; compose "$@" ;;
+    *) echo "fake docker: unexpected $*" >&2; exit 2 ;;
+esac
