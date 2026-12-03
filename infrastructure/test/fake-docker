@@ -7,7 +7,11 @@
 #   broken-images       a compose up that would run one of these images fails after replacing the containers;
 #   signal-after-stop   holds a signal name sent to deploy.sh once `compose stop server` has stopped the server;
 #   kill-during-dump    deploy.sh is killed (SIGKILL) while pg_dump runs, which then goes on for 30 seconds;
-#   kill-during-up      deploy.sh is killed (SIGKILL) once up has replaced the server, and up goes on for 30 seconds.
+#   kill-during-up      deploy.sh is killed (SIGKILL) once up has replaced the server, and up goes on for 30 seconds;
+#   kill-during-stop    deploy.sh is killed (SIGKILL) while `compose stop server` waits for the server: the Engine
+#                       has the request and stops the server two seconds later, after the CLI is gone.
+# Like Compose, up keeps a running container whose image is unchanged, healthy or not, unless --force-recreate, and
+# --wait fails when a container it waits for is unhealthy.
 set -euo pipefail
 state=${FAKE_DOCKER_STATE:?}
 printf '%s\n' "$*" >>"$state/calls"
@@ -39,6 +43,13 @@ compose() {
             local image _
             read -r image _ <"$state/containers/$project-server"
             echo " Container $project-server Stopping" >&2
+            if [[ -f "$state/kill-during-stop" ]]; then
+                rm -f -- "$state/kill-during-stop"
+                # The Engine's side: outlives this CLI, as Moby's Stop outlives its client.
+                (sleep 2; set_container "$project-server" "$image" exited) </dev/null >/dev/null 2>&1 9>&- 8>&- &
+                kill -s KILL "$PPID"
+                exec sleep 30
+            fi
             set_container "$project-server" "$image" exited
             echo " Container $project-server Stopped" >&2
             if [[ -f "$state/signal-after-stop" ]]; then
@@ -47,9 +58,22 @@ compose() {
             ;;
         up)
             # The last --env-file that names an image wins, as in Compose.
-            local env_file service variable image value services=(server web)
+            local env_file service variable image value services=(server web) force=false wait=false named=()
+            local current current_status current_health
+            while [[ $# -gt 0 ]]; do
+                case "$1" in
+                    --wait-timeout | --pull) shift 2 ;;
+                    --force-recreate) force=true; shift ;;
+                    --wait) wait=true; shift ;;
+                    --*) shift ;;
+                    *) named+=("$1"); shift ;;
+                esac
+            done
             if [[ "${files[-1]}" == */compose.staging.yaml ]]; then
                 services+=(preview)
+            fi
+            if [[ ${#named[@]} -gt 0 ]]; then
+                services=("${named[@]}")
             fi
             set_container "$project-postgres" postgis running
             for service in "${services[@]}"; do
@@ -62,6 +86,18 @@ compose() {
                     fi
                 done
                 [[ -n "$image" ]] || { echo "fake docker: no image for $service" >&2; exit 2; }
+                current="" current_status="" current_health=""
+                if [[ -f "$state/containers/$project-$service" ]]; then
+                    read -r current current_status current_health <"$state/containers/$project-$service"
+                fi
+                if [[ "$force" == false && "$current" == "$image" && "$current_status" == running ]]; then
+                    echo " Container $project-$service Running" >&2
+                    if [[ "$wait" == true && "${current_health:-healthy}" != healthy ]]; then
+                        echo "container $project-$service is unhealthy" >&2
+                        exit 1
+                    fi
+                    continue
+                fi
                 echo " Container $project-$service Started" >&2
                 if [[ -f "$state/broken-images" ]] && grep --quiet --fixed-strings --line-regexp "$image" "$state/broken-images"; then
                     set_container "$project-$service" "$image" exited

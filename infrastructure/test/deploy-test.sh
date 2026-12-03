@@ -296,13 +296,42 @@ test_recover_fails_before_the_first_deployment() {
     expect_calls "compose" 0
 }
 
+# Compose keeps a running container whose image is unchanged, so recovery recreates the containers it starts.
 test_recover_restarts_the_recorded_release_when_it_is_unhealthy() {
     provision production
     echo "$(image_of server "$sha_old") running unhealthy" >"$FAKE_DOCKER_STATE/containers/secondbite-production-server"
     recover production
     expect_status 0
-    expect_calls " up " 1
     expect_running production server "$old"
+    [[ "$(cat "$FAKE_DOCKER_STATE/containers/secondbite-production-server")" != *unhealthy ]] ||
+        problem "the unhealthy server was kept"
+}
+
+# The Engine goes on with a stop it received after the docker CLI is killed with deploy.sh: the server still runs when
+# recovery starts, and stops a moment later. Recovery must bring it back after that stop.
+test_recover_restarts_a_server_whose_stop_was_in_flight() {
+    provision production
+    touch "$FAKE_DOCKER_STATE/kill-during-stop"
+    deploy production "$new"
+    expect_status 137
+    recover production
+    expect_status 0
+    sleep 3
+    expect_running production server "$old"
+    expect_running production web "$old"
+}
+
+# Deploying the running release again keeps the record of the one before it, the target of a rollback.
+test_redeploying_the_running_release_keeps_the_previous_one() {
+    provision production
+    cp /apps/secondbite-production/deployments/current.env /apps/secondbite-production/deployments/previous.env
+    sed --in-place "s/^SECONDBITE_RELEASE=.*/SECONDBITE_RELEASE=$older/" \
+        /apps/secondbite-production/deployments/previous.env
+    deploy production "$old"
+    expect_status 0
+    expect_recorded production current "$old"
+    expect_recorded production previous "$older"
+    [[ -d "/apps/secondbite-production/incoming/$older" ]] || problem "the bundle of the previous release was removed"
 }
 
 # A deployment killed outright (SIGKILL, a reboot) runs no trap: the workflow's recovery brings the server back.
