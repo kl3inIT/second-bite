@@ -19,7 +19,9 @@
 # - its output also goes to deployments/deploy.log through a tee that outlives the SSH session, so a cancelled job or a
 #   lost connection does not kill it halfway: it goes on to its end;
 # - --recover, which the workflow runs when its job fails or is cancelled, waits for the lock and starts the recorded
-#   release when it is not what runs healthy, as a second layer for a deployment killed outright. Only this script's
+#   release when it is not what runs healthy, or when deployments/unaccepted says a deployment stopped or replaced a
+#   container and ended without accepting its release, as a second layer for a deployment killed outright. A stop the
+#   Engine received from a killed deployment is waited for before the server starts again. Only this script's
 #   own process holds the lock: the commands it starts get no copy of it and die with it, so a killed deployment
 #   frees the lock at once.
 # A migration is never undone: the pre-deployment dump stays for an operator (docs/runbooks/ci-cd.md).
@@ -45,6 +47,9 @@ readonly env_file="$root/.env.$environment"
 readonly deployments="$root/deployments"
 readonly backups="$root/backups"
 readonly record="$deployments/current.env"
+# Present from the moment a deployment stops or replaces a container until its release is accepted or the recorded one
+# runs again: "<release> stop" or "<release> up". It outlives a deployment killed outright, for --recover.
+readonly unaccepted="$deployments/unaccepted"
 readonly release_pattern='^([0-9a-f]{40})-([1-9][0-9]*)-[1-9][0-9]*$'
 # Staging and production share the host's images; this lock orders their records and image cleanups.
 readonly images_lock=/apps/secondbite-images.lock
@@ -138,8 +143,27 @@ recorded_release_running() {
     done
 }
 
+# Marks the environment as changing, before deploy.sh stops (stop) or replaces (up) a container.
+mark_unaccepted() {
+    printf '%s %s\n' "$release" "$1" >"$unaccepted.new"
+    mv --force -- "$unaccepted.new" "$unaccepted"
+}
+
+# A stop the Engine has received goes on after the docker CLI that sent it is killed (Moby's Stop does not follow its
+# client's cancel): the server still runs for up to its stop timeout, 10 seconds, and then stops. Before starting the
+# server again, wait for such a stop to end; if none was sent, the server runs on and is recreated below.
+wait_for_a_stop_in_flight() {
+    local deadline=$((SECONDS + 30))
+    [[ -f "$unaccepted" && "$(cut --delimiter=' ' --fields=2 "$unaccepted")" == stop ]] || return 0
+    while ((SECONDS < deadline)) &&
+        [[ "$(docker inspect --format '{{.State.Running}}' "$project-server" 2>/dev/null)" == true ]]; do
+        sleep 1
+    done
+}
+
 # Starts the accepted release again with the compositions it was deployed with, which the bundle cleanup keeps. Its
-# images are on the host (the image cleanup keeps them), so nothing is pulled.
+# images are on the host (the image cleanup keeps them), so nothing is pulled. The containers of the application are
+# recreated: Compose would keep a running one of the same image, even unhealthy, and --wait would then fail.
 restore_recorded_release() {
     local accepted bundle file
     accepted=$(recorded SECONDBITE_RELEASE)
@@ -155,10 +179,14 @@ restore_recorded_release() {
         fi
     done
     echo "deploy: restoring $accepted on $environment" >&2
-    docker compose --project-name "$project" --env-file "$env_file" --env-file "$record" \
-        --file "$bundle/compose.base.yaml" --file "$bundle/compose.$environment.yaml" \
-        up --detach --wait --wait-timeout 300 --remove-orphans --pull never || return 1
+    wait_for_a_stop_in_flight
+    local recorded_compose=(docker compose --project-name "$project" --env-file "$env_file" --env-file "$record"
+        --file "$bundle/compose.base.yaml" --file "$bundle/compose.$environment.yaml")
+    "${recorded_compose[@]}" up --detach --remove-orphans --pull never || return 1
+    "${recorded_compose[@]}" up --detach --wait --wait-timeout 300 --pull never --force-recreate --no-deps \
+        "${services[@]}" || return 1
     recorded_release_running || return 1
+    rm -f -- "$unaccepted"
     echo "deploy: $accepted is running on $environment again" >&2
 }
 
@@ -166,7 +194,7 @@ if [[ "$mode" == recover ]]; then
     trap '' HUP INT TERM
     if [[ ! -f "$record" ]]; then
         fail "no release has been accepted on $environment; there is nothing to bring back"
-    elif recorded_release_running; then
+    elif [[ ! -f "$unaccepted" ]] && recorded_release_running; then
         echo "deploy: $(recorded SECONDBITE_RELEASE) is running on $environment; nothing to recover"
     else
         restore_recorded_release || fail "the accepted release did not start again; follow docs/runbooks/ci-cd.md"
@@ -245,6 +273,7 @@ compose=(docker compose --project-name "$project"
 # Before the server migrates a database that holds data, stop the writer and keep a dump that pg_restore can read.
 if [[ "$(docker inspect --format '{{.State.Running}}' "$project-postgres" 2>/dev/null || true)" == true ]]; then
     touched=true
+    mark_unaccepted stop
     "${compose[@]}" stop server
     dump="$backups/pre-deploy-$release.dump"
     # Bounded inside the container, where pg_dump runs: three minutes, then the deployment fails and restores.
@@ -255,6 +284,7 @@ fi
 
 # PostgreSQL first, then the server (it migrates as it starts), then the web once the server is healthy.
 touched=true
+mark_unaccepted up
 "${compose[@]}" up --detach --wait --wait-timeout 300 --remove-orphans
 
 for service in "${services[@]}"; do
@@ -273,11 +303,13 @@ flock --timeout 120 8 || fail "the other environment's image cleanup holds $imag
     printf 'SECONDBITE_RELEASE=%s\nSECONDBITE_DEPLOYED_BY=%s\nSECONDBITE_DEPLOYED_AT=%s\n' \
         "$release" "$actor" "$(date --utc +%Y-%m-%dT%H:%M:%SZ)"
 } >"$record.new"
-if [[ -f "$record" ]]; then
+# Deploying the running release again keeps the record of the one before it, the target of a rollback.
+if [[ -f "$record" && "$(recorded SECONDBITE_RELEASE)" != "$release" ]]; then
     cp "$record" "$deployments/previous.env"
 fi
 mv --force -- "$record.new" "$record"
 accepted=true
+rm -f -- "$unaccepted"
 
 # Keep the bundles of the current and previous releases and the five newest pre-deployment dumps.
 # The first deployment has no previous.env, so only the records that exist are read.

@@ -71,9 +71,9 @@ Deploy does the following:
 - **Checks the images:** pulls the server and web images, and on staging the preview's, and checks that their `revision` label is the release's SHA.
 - **Saves the database:** when a database is running, stops the server and saves a `pg_dump` that `pg_restore --list` can read, to `backups/pre-deploy-<release>.dump`. The dump has three minutes, or the deployment fails and restores.
 - **Starts the composition** with `up --wait`: PostgreSQL first, then the server, which migrates as it starts, then the web once the server is healthy.
-- **Records the release:** checks the running revisions and writes the release to `deployments/current.env`, and the one before it to `previous.env`.
+- **Records the release:** checks the running revisions and writes the release to `deployments/current.env`, and the one before it to `previous.env`. Deploying the running release again keeps `previous.env`, the target of a rollback, and its bundle.
 - **Removes old images:** removes every Second Bite image except those of the current and previous releases of every environment on the host, since staging and production share images. It writes its records and removes images under the host-wide lock `/apps/secondbite-images.lock`, so one environment's cleanup never works from the other's outdated records. It never prunes, which would remove BeyondPilot's and MemoryOS's images too.
-- **Restores the recorded release when the new one is not accepted.** From the moment it stops the server or replaces a container until it records the release, a failure (a dump, an image, `up --wait`, a revision) or SIGHUP, SIGINT or SIGTERM makes it start the release `deployments/current.env` records again: `compose up` with that release's own compose files from `incoming/` and its images, which the cleanups keep. It holds the lock until that ends. Only the script's own process holds the lock: the `docker` commands it starts get no copy of it and are killed with it, so a deployment killed outright leaves the lock free for `--recover` at once.
+- **Restores the recorded release when the new one is not accepted.** From the moment it stops the server or replaces a container until it records the release, a failure (a dump, an image, `up --wait`, a revision) or SIGHUP, SIGINT or SIGTERM makes it start the release `deployments/current.env` records again: `compose up` with that release's own compose files from `incoming/` and its images, which the cleanups keep, recreating the server and the web (Compose would keep a running container of the same image, even unhealthy). It holds the lock until that ends. Before it stops the server or replaces a container it writes `deployments/unaccepted`, removed once its release is recorded or the recorded one runs again: `--recover` then restores even when the old server still looks healthy. The Engine finishes a stop it received after the `docker` command that sent it is killed, so the restore first waits, up to 30 seconds, for such a stop to end. Only the script's own process holds the lock: the `docker` commands it starts get no copy of it and are killed with it, so a deployment killed outright leaves the lock free for `--recover` at once.
 - **Keeps its output** in `deployments/deploy.log` (the previous megabyte in `deploy.log.1`), through a `tee` that outlives the SSH session. A cancelled job or a lost connection therefore no longer kills it halfway: it goes on to its end on the host, and either its release is accepted or the recorded one runs again.
 
 The site is down for the few seconds the server takes to restart and migrate. There is no zero-downtime rollout.
@@ -96,7 +96,7 @@ Under `/apps/secondbite-<environment>`:
 | Path | Owner, mode | Holds |
 | --- | --- | --- |
 | `incoming` | the environment's deployment user, `0700` | One directory per uploaded release; `deploy.sh` keeps the current and previous ones |
-| `deployments` | root, `0700` | `lock`, `current.env`, `previous.env`, `deploy.log` |
+| `deployments` | root, `0700` | `lock`, `current.env`, `previous.env`, `deploy.log`, and `unaccepted` while a deployment has changed containers without its release being accepted |
 | `backups` | root, `0700` | Pre-deployment dumps (the five newest) and nightly dumps (the 14 newest) |
 | `secrets` | root, `0700` | `database-password`, `email-settings-key`, `sign-in-code-key` and `push-private-key`, each owned by uid 65532 (the server's distroless `nonroot` user) with mode `0400` |
 | `map` | root, `0755`, files world-readable | The map the web draws a store's pin on (SEC-66): `hanoi.pmtiles`, `fonts/` and `sprites/`, written by [`infrastructure/map/fetch.sh`](../../infrastructure/map/fetch.sh) and served read-only by the environment's `map` container |
@@ -356,11 +356,12 @@ docker compose --project-name secondbite-$env ps
 docker logs --tail 200 secondbite-$env-server
 ```
 
-When the recorded release is not running, for instance after a deployment killed outright or a reboot, start it again as the workflow does. Every bundle uploaded since #271 holds a `deploy.sh` with `--recover`:
+When the recorded release is not running, for instance after a deployment killed outright or a reboot, start it again as the workflow does. Every bundle uploaded since #271 holds a `deploy.sh` with `--recover`. A bundle uploaded before (the first deployment after #271 may still record one) answers with its usage line: run the `deploy.sh` of the bundle the latest deployment uploaded, which comes from `main`:
 
 ```sh
 release=$(sed --quiet 's/^SECONDBITE_RELEASE=//p' deployments/current.env)
-bash incoming/$release/deploy.sh $env --recover
+bash incoming/$release/deploy.sh $env --recover ||
+  bash "$(ls -td incoming/*/ | head -n 1)deploy.sh" $env --recover
 ```
 
 - **The release is bad, and its migrations changed nothing:** deploy the previous release again. Dispatch the environment's Deploy workflow with the Release run named in `previous.env` (`SECONDBITE_RELEASE` is `<sha>-<run>-<attempt>`) and `allow_older_release=true`.
