@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # A stand-in for the docker CLI that deploy-test.sh puts first on deploy.sh's PATH. It keeps the containers of the
-# host in $FAKE_DOCKER_STATE/containers/<name> as "<image> <running|exited>", answers only what deploy.sh asks, and
-# appends each call to $FAKE_DOCKER_STATE/calls. The test arranges a failure or a signal with files in that directory:
+# host in $FAKE_DOCKER_STATE/containers/<name> as "<image> <running|exited> [health]", its images in
+# $FAKE_DOCKER_STATE/images as "<reference> <id>", answers only what deploy.sh asks, and appends each call to
+# $FAKE_DOCKER_STATE/calls. The test arranges a failure or a signal with files in that directory:
 #   fail-pg_dump        pg_dump fails;
 #   broken-images       a compose up that would run one of these images fails after replacing the containers;
-#   signal-after-stop   holds a signal name sent to deploy.sh once `compose stop server` has stopped the server.
+#   signal-after-stop   holds a signal name sent to deploy.sh once `compose stop server` has stopped the server;
+#   kill-during-dump    deploy.sh is killed (SIGKILL) while pg_dump runs, which then goes on for 30 seconds;
+#   kill-during-up      deploy.sh is killed (SIGKILL) once up has replaced the server, and up goes on for 30 seconds.
 set -euo pipefail
 state=${FAKE_DOCKER_STATE:?}
 printf '%s\n' "$*" >>"$state/calls"
@@ -66,6 +69,11 @@ compose() {
                     exit 1
                 fi
                 set_container "$project-$service" "$image" running
+                if [[ "$service" == server && -f "$state/kill-during-up" ]]; then
+                    rm -f -- "$state/kill-during-up"
+                    kill -s KILL "$PPID"
+                    exec sleep 30
+                fi
             done
             ;;
         *) echo "fake docker: unexpected compose $command" >&2; exit 2 ;;
@@ -78,19 +86,23 @@ case "$1" in
     image)
         case "$2" in
             inspect) revision_of "${*: -1}" ;;
-            ls | rm) ;;
+            ls) cat "$state/images" 2>/dev/null || true ;;
+            rm)
+                grep --quiet " $3\$" "$state/images" || exit 1
+                sed --in-place "/ $3\$/d" "$state/images"
+                ;;
             *) exit 2 ;;
         esac
         ;;
     inspect)
         format=$3 name=$4
         [[ -f "$state/containers/$name" ]] || { echo "Error: No such object: $name" >&2; exit 1; }
-        read -r image status <"$state/containers/$name"
+        read -r image status health <"$state/containers/$name"
         running=false
         [[ "$status" == running ]] && running=true
         case "$format" in
             '{{.State.Running}}') echo "$running" ;;
-            '{{.State.Running}} {{.Config.Image}}') echo "$running $image" ;;
+            '{{.State.Running}} {{.Config.Image}} '*Health*) echo "$running $image ${health:-healthy}" ;;
             *org.opencontainers.image.revision*) revision_of "$image" ;;
             *) echo "fake docker: unexpected format $format" >&2; exit 2 ;;
         esac
@@ -98,6 +110,11 @@ case "$1" in
     exec)
         if [[ "$*" == *pg_dump* ]]; then
             [[ ! -f "$state/fail-pg_dump" ]] || { echo "pg_dump: error: connection failed" >&2; exit 1; }
+            if [[ -f "$state/kill-during-dump" ]]; then
+                rm -f -- "$state/kill-during-dump"
+                kill -s KILL "$PPID"
+                exec sleep 30
+            fi
             echo "PGDMP"
         else
             cat >/dev/null

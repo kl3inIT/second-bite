@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Runs infrastructure/deployment/deploy.sh as the Deploy workflow does, against fake-docker, and checks what the host is
-# left running after a deployment that succeeds, fails, is interrupted or is refused (#271):
+# Runs infrastructure/deployment/deploy.sh against fake-docker, directly and through rollout.sh, the Deploy workflow's own
+# shell, with stand-ins for ssh, scp and sudo, and checks what the host is left running after a deployment that
+# succeeds, fails, is interrupted, is killed or is refused (#271):
 #
 #   bash infrastructure/test/deploy-test.sh          as a user allowed to create user namespaces
 #   sudo bash infrastructure/test/deploy-test.sh     elsewhere, as CI does
@@ -23,6 +24,25 @@ work=$(mktemp --directory)
 trap 'rm -rf -- "$work"' EXIT
 mkdir "$work/bin"
 install -m 0755 "$here/fake-docker" "$work/bin/docker"
+# The runner's ssh and scp reach the host as the test's own shell; sudo -n runs the command as it is.
+cat >"$work/bin/ssh" <<'EOF_SSH'
+#!/usr/bin/env bash
+echo "ssh ${*: -1}" >>"$FAKE_DOCKER_STATE/remote-calls"
+exec bash -c "${*: -1}"
+EOF_SSH
+cat >"$work/bin/scp" <<'EOF_SCP'
+#!/usr/bin/env bash
+echo "scp $*" >>"$FAKE_DOCKER_STATE/remote-calls"
+shift 2
+destination=${*: -1}
+cp -- "${@:1:$#-1}" "${destination#deploy-target:}"
+EOF_SCP
+cat >"$work/bin/sudo" <<'EOF_SUDO'
+#!/usr/bin/env bash
+[[ "$1" == -n ]] && shift
+exec "$@"
+EOF_SUDO
+chmod 0755 "$work/bin/ssh" "$work/bin/scp" "$work/bin/sudo"
 export PATH="$work/bin:$PATH" FAKE_DOCKER_STATE="$work/state"
 
 sha_old=$(printf 'a%.0s' {1..40})
@@ -78,6 +98,8 @@ provision() {
         fi
     done
     : >"$FAKE_DOCKER_STATE/calls"
+    : >"$FAKE_DOCKER_STATE/remote-calls"
+    rm -rf -- "$work/runner"
 }
 
 # deploy <environment> <release> [argument]: runs deploy.sh as the workflow does; sets $status and $output.
@@ -85,16 +107,40 @@ deploy() {
     local environment=$1 release=$2
     shift 2
     status=0
-    output=$(bash "/apps/secondbite-$environment/incoming/$release/deploy.sh" "$environment" "$release" tester "$@" \
-        <<<"registry-token" 2>&1) || status=$?
+    output=$(env --default-signal bash "/apps/secondbite-$environment/incoming/$release/deploy.sh" "$environment" \
+        "$release" tester "$@" <<<"registry-token" 2>&1) || status=$?
 }
 
 # recover <environment>: runs the recovery the workflow runs after a failed or cancelled job.
 recover() {
     local environment=$1
     status=0
-    output=$(bash "/apps/secondbite-$environment/incoming/$new/deploy.sh" "$environment" --recover </dev/null 2>&1) ||
-        status=$?
+    output=$(env --default-signal bash "/apps/secondbite-$environment/incoming/$new/deploy.sh" "$environment" --recover \
+        </dev/null 2>&1) || status=$?
+}
+
+# The Deploy workflow's checkout of a release made before #271: its own deploy.sh (here one that only says it ran),
+# its compositions and its images.env.
+release_checkout() {
+    local environment=$1 release=$2
+    rm -rf -- "$work/release" "$work/release-source"
+    mkdir -p "$work/release" "$work/release-source/infrastructure/deployment"
+    cp "/apps/secondbite-$environment/incoming/$release/images.env" "$work/release/"
+    cp "$here/../deployment/compose.base.yaml" "$here/../deployment/compose.$environment.yaml" \
+        "$work/release-source/infrastructure/deployment/"
+    printf '#!/usr/bin/env bash\necho "deploy: the release'"'"'s own deploy.sh ran" >&2\nexit 97\n' \
+        >"$work/release-source/infrastructure/deployment/deploy.sh"
+}
+
+# workflow <upload|recover> <environment> <release> [allow older]: the steps of the Deploy workflow; sets $status, $output.
+workflow() {
+    local step=$1 environment=$2 release=$3 allow=${4:-false}
+    mkdir -p "$work/runner/deploy-ssh"
+    touch "$work/runner/deploy-ssh/config" "$work/summary"
+    status=0
+    output=$(cd "$work" && DEPLOY_ENVIRONMENT=$environment RELEASE=$release ALLOW_OLDER_RELEASE=$allow \
+        REGISTRY_TOKEN=registry-token GITHUB_ACTOR=tester RUNNER_TEMP="$work/runner" GITHUB_STEP_SUMMARY="$work/summary" \
+        env --default-signal bash "$here/../deployment/rollout.sh" "$step" release release-source 2>&1) || status=$?
 }
 
 problem() {
@@ -120,6 +166,7 @@ expect_calls() {
     [[ "$count" == "$2" ]] || problem "docker was called $count times with '$1', expected $2"
 }
 expect_output() { grep --quiet --fixed-strings -- "$1" <<<"$output" || problem "the output does not say '$1'"; }
+expect_no_output() { ! grep --quiet --fixed-strings -- "$1" <<<"$output" || problem "the output says '$1'"; }
 
 test_success_records_the_release_and_restores_nothing() {
     provision production
@@ -190,7 +237,8 @@ test_sigterm_after_stop_restarts_the_previous_server() {
 test_a_lost_session_does_not_stop_the_deployment_halfway() {
     provision production
     status=0
-    { bash "/apps/secondbite-production/incoming/$new/deploy.sh" production "$new" tester <<<"registry-token" 2>&1 ||
+    { env --default-signal bash "/apps/secondbite-production/incoming/$new/deploy.sh" production "$new" tester \
+        <<<"registry-token" 2>&1 ||
         echo "$?" >"$work/status"; } | head --lines=1 >/dev/null
     [[ ! -f "$work/status" ]] || { status=$(cat "$work/status"); rm -f -- "$work/status"; }
     output=$(cat /apps/secondbite-production/deployments/deploy.log 2>/dev/null || true)
@@ -235,12 +283,23 @@ test_recover_does_nothing_when_the_recorded_release_runs() {
     expect_calls "compose" 0
 }
 
-test_recover_does_nothing_before_the_first_deployment() {
+# Before the first accepted deployment there is nothing to bring back, and recovery must not claim otherwise.
+test_recover_fails_before_the_first_deployment() {
     provision production
     rm /apps/secondbite-production/deployments/current.env
     recover production
-    expect_status 0
+    expect_status 1
+    expect_output "no release has been accepted on production"
     expect_calls "compose" 0
+}
+
+test_recover_restarts_the_recorded_release_when_it_is_unhealthy() {
+    provision production
+    echo "$(image_of server "$sha_old") running unhealthy" >"$FAKE_DOCKER_STATE/containers/secondbite-production-server"
+    recover production
+    expect_status 0
+    expect_calls " up " 1
+    expect_running production server "$old"
 }
 
 # A deployment killed outright (SIGKILL, a reboot) runs no trap: the workflow's recovery brings the server back.
@@ -264,10 +323,126 @@ test_recover_waits_for_a_deployment_that_holds_the_lock() {
     expect_running production server "$old"
 }
 
+# A deployment killed outright leaves its children: none may keep the lock and hold recovery back (pg_dump and up stand
+# here 30 seconds after the kill).
+test_recover_starts_at_once_after_a_kill_during_the_dump() {
+    provision production
+    touch "$FAKE_DOCKER_STATE/kill-during-dump"
+    local start=$SECONDS
+    deploy production "$new"
+    expect_status 137
+    recover production
+    expect_status 0
+    expect_running production server "$old"
+    ((SECONDS - start < 15)) || problem "recovery ended $((SECONDS - start)) seconds after the kill"
+}
+
+test_recover_starts_at_once_after_a_kill_during_up() {
+    provision production
+    touch "$FAKE_DOCKER_STATE/kill-during-up"
+    local start=$SECONDS
+    deploy production "$new"
+    expect_status 137
+    recover production
+    expect_status 0
+    expect_running production server "$old"
+    expect_running production web "$old"
+    ((SECONDS - start < 15)) || problem "recovery ended $((SECONDS - start)) seconds after the kill"
+}
+
+# Release run ids are compared as digits, so one past the 64-bit integers of Bash is still newer.
+test_an_oversized_running_run_id_still_refuses_an_older_release() {
+    provision production
+    sed --in-place "s/^SECONDBITE_RELEASE=.*/SECONDBITE_RELEASE=$sha_old-9223372036854775808-1/" \
+        /apps/secondbite-production/deployments/current.env
+    deploy production "$new"
+    expect_status 1
+    expect_output "older than $sha_old-9223372036854775808-1"
+    expect_calls "stop server" 0
+}
+
+# Staging and production share the host's images: a cleanup keeps those any environment records.
+test_image_cleanup_keeps_what_every_environment_records() {
+    provision production
+    install -d -m 0700 /apps/secondbite-staging/deployments
+    printf 'SECONDBITE_SERVER_IMAGE=%s\nSECONDBITE_RELEASE=%s\n' "$(image_of server "$sha_older")" "$older" \
+        >/apps/secondbite-staging/deployments/current.env
+    local sha stray
+    stray=$(printf 'd%.0s' {1..40})
+    for sha in "$sha_old" "$sha_new" "$sha_older" "$stray"; do
+        echo "$(image_of server "$sha") id-$sha" >>"$FAKE_DOCKER_STATE/images"
+    done
+    deploy production "$new"
+    expect_status 0
+    for sha in "$sha_old" "$sha_new" "$sha_older"; do
+        grep --quiet "id-$sha" "$FAKE_DOCKER_STATE/images" || problem "the image of $sha was removed"
+    done
+    ! grep --quiet "id-$stray" "$FAKE_DOCKER_STATE/images" || problem "an image no record names was kept"
+}
+
+# The workflow uploads deploy.sh from its own revision, not from the release: a release built before #271 (whose own
+# script refused nothing and restored nothing) is still refused when older, and rolls back only on purpose.
+test_workflow_refuses_an_older_release_built_before_the_fix() {
+    provision production
+    release_checkout production "$older"
+    workflow upload production "$older"
+    expect_status 1
+    expect_output "older than $old"
+    expect_no_output "the release's own deploy.sh ran"
+    expect_calls "stop server" 0
+    expect_running production server "$old"
+    workflow recover production "$older"
+    expect_status 0
+    expect_output "nothing to recover"
+    expect_calls " up " 0
+}
+
+test_workflow_rolls_back_on_purpose_into_a_kept_bundle() {
+    provision production
+    release_checkout production "$older"
+    cp "$work/release-source/infrastructure/deployment/deploy.sh" "/apps/secondbite-production/incoming/$older/"
+    workflow upload production "$older" true
+    expect_status 0
+    expect_no_output "the release's own deploy.sh ran"
+    expect_running production server "$older"
+    expect_recorded production current "$older"
+    cmp --quiet "$here/../deployment/deploy.sh" "/apps/secondbite-production/incoming/$older/deploy.sh" ||
+        problem "the kept bundle still holds the release's own deploy.sh"
+}
+
+test_workflow_deploys_the_running_release_again() {
+    provision production
+    release_checkout production "$old"
+    workflow upload production "$old"
+    expect_status 0
+    expect_running production server "$old"
+    expect_recorded production current "$old"
+}
+
+test_workflow_recovers_after_a_killed_deployment() {
+    provision production
+    release_checkout production "$new"
+    touch "$FAKE_DOCKER_STATE/kill-during-dump"
+    workflow upload production "$new"
+    expect_status 137
+    workflow recover production "$new"
+    expect_status 0
+    expect_running production server "$old"
+    grep --quiet --fixed-strings "the host runs the release" "$work/summary" || problem "the summary does not say so"
+}
+
+test_workflow_recover_does_nothing_when_deploy_sh_never_ran() {
+    provision production
+    workflow recover production "$new"
+    expect_status 0
+    [[ ! -s "$FAKE_DOCKER_STATE/remote-calls" ]] || problem "recovery reached the host"
+}
+
 test_recover_takes_no_other_argument() {
     provision production
     status=0
-    output=$(bash "/apps/secondbite-production/incoming/$new/deploy.sh" production --recover now </dev/null 2>&1) ||
+    output=$(env --default-signal bash "/apps/secondbite-production/incoming/$new/deploy.sh" production --recover now \
+        </dev/null 2>&1) ||
         status=$?
     expect_status 1
     expect_output "release must be"
