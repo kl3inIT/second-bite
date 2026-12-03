@@ -1,0 +1,161 @@
+#!/usr/bin/env bash
+# A stand-in for the docker CLI that deploy-test.sh puts first on deploy.sh's PATH. It keeps the containers of the
+# host in $FAKE_DOCKER_STATE/containers/<name> as "<image> <running|exited> [health]", its images in
+# $FAKE_DOCKER_STATE/images as "<reference> <id>", answers only what deploy.sh asks, and appends each call to
+# $FAKE_DOCKER_STATE/calls. The test arranges a failure or a signal with files in that directory:
+#   fail-pg_dump        pg_dump fails;
+#   broken-images       a compose up that would run one of these images fails after replacing the containers;
+#   signal-after-stop   holds a signal name sent to deploy.sh once `compose stop server` has stopped the server;
+#   kill-during-dump    deploy.sh is killed (SIGKILL) while pg_dump runs, which then goes on for 30 seconds;
+#   kill-during-up      deploy.sh is killed (SIGKILL) once up has replaced the server, and up goes on for 30 seconds;
+#   kill-during-stop    deploy.sh is killed (SIGKILL) while `compose stop server` waits for the server: the Engine
+#                       has the request and stops the server two seconds later, after the CLI is gone.
+# Like Compose, up keeps a running container whose image is unchanged, healthy or not, unless --force-recreate, and
+# --wait fails when a container it waits for is unhealthy.
+set -euo pipefail
+state=${FAKE_DOCKER_STATE:?}
+printf '%s\n' "$*" >>"$state/calls"
+
+revision_of() {
+    awk -v image="$1" '$1 == image { print $2 }' "$state/revisions"
+}
+
+set_container() {
+    printf '%s %s\n' "$2" "$3" >"$state/containers/$1"
+}
+
+compose() {
+    local project="" env_files=() files=()
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --project-name) project=$2; shift 2 ;;
+            --env-file) env_files+=("$2"); shift 2 ;;
+            --file) files+=("$2"); shift 2 ;;
+            *) break ;;
+        esac
+    done
+    local command=$1
+    shift
+    case "$command" in
+        config) ;;
+        stop)
+            [[ "$*" == server ]] || { echo "fake docker: unexpected stop $*" >&2; exit 2; }
+            local image _
+            read -r image _ <"$state/containers/$project-server"
+            echo " Container $project-server Stopping" >&2
+            if [[ -f "$state/kill-during-stop" ]]; then
+                rm -f -- "$state/kill-during-stop"
+                # The Engine's side: outlives this CLI, as Moby's Stop outlives its client.
+                (sleep 2; set_container "$project-server" "$image" exited) </dev/null >/dev/null 2>&1 9>&- 8>&- &
+                kill -s KILL "$PPID"
+                exec sleep 30
+            fi
+            set_container "$project-server" "$image" exited
+            echo " Container $project-server Stopped" >&2
+            if [[ -f "$state/signal-after-stop" ]]; then
+                kill -s "$(cat "$state/signal-after-stop")" "$PPID"
+            fi
+            ;;
+        up)
+            # The last --env-file that names an image wins, as in Compose.
+            local env_file service variable image value services=(server web) force=false wait=false named=()
+            local current current_status current_health
+            while [[ $# -gt 0 ]]; do
+                case "$1" in
+                    --wait-timeout | --pull) shift 2 ;;
+                    --force-recreate) force=true; shift ;;
+                    --wait) wait=true; shift ;;
+                    --*) shift ;;
+                    *) named+=("$1"); shift ;;
+                esac
+            done
+            if [[ "${files[-1]}" == */compose.staging.yaml ]]; then
+                services+=(preview)
+            fi
+            if [[ ${#named[@]} -gt 0 ]]; then
+                services=("${named[@]}")
+            fi
+            set_container "$project-postgres" postgis running
+            for service in "${services[@]}"; do
+                variable="SECONDBITE_${service^^}_IMAGE"
+                image=""
+                for env_file in "${env_files[@]}"; do
+                    value=$(sed --quiet "s/^$variable=//p" "$env_file" | tail -n 1)
+                    if [[ -n "$value" ]]; then
+                        image=$value
+                    fi
+                done
+                [[ -n "$image" ]] || { echo "fake docker: no image for $service" >&2; exit 2; }
+                current="" current_status="" current_health=""
+                if [[ -f "$state/containers/$project-$service" ]]; then
+                    read -r current current_status current_health <"$state/containers/$project-$service"
+                fi
+                if [[ "$force" == false && "$current" == "$image" && "$current_status" == running ]]; then
+                    echo " Container $project-$service Running" >&2
+                    if [[ "$wait" == true && "${current_health:-healthy}" != healthy ]]; then
+                        echo "container $project-$service is unhealthy" >&2
+                        exit 1
+                    fi
+                    continue
+                fi
+                echo " Container $project-$service Started" >&2
+                if [[ -f "$state/broken-images" ]] && grep --quiet --fixed-strings --line-regexp "$image" "$state/broken-images"; then
+                    set_container "$project-$service" "$image" exited
+                    echo "container $project-$service is unhealthy" >&2
+                    exit 1
+                fi
+                set_container "$project-$service" "$image" running
+                if [[ "$service" == server && -f "$state/kill-during-up" ]]; then
+                    rm -f -- "$state/kill-during-up"
+                    kill -s KILL "$PPID"
+                    exec sleep 30
+                fi
+            done
+            ;;
+        *) echo "fake docker: unexpected compose $command" >&2; exit 2 ;;
+    esac
+}
+
+case "$1" in
+    login) cat >/dev/null ;;
+    logout | pull) ;;
+    image)
+        case "$2" in
+            inspect) revision_of "${*: -1}" ;;
+            ls) cat "$state/images" 2>/dev/null || true ;;
+            rm)
+                grep --quiet " $3\$" "$state/images" || exit 1
+                sed --in-place "/ $3\$/d" "$state/images"
+                ;;
+            *) exit 2 ;;
+        esac
+        ;;
+    inspect)
+        format=$3 name=$4
+        [[ -f "$state/containers/$name" ]] || { echo "Error: No such object: $name" >&2; exit 1; }
+        read -r image status health <"$state/containers/$name"
+        running=false
+        [[ "$status" == running ]] && running=true
+        case "$format" in
+            '{{.State.Running}}') echo "$running" ;;
+            '{{.State.Running}} {{.Config.Image}} '*Health*) echo "$running $image ${health:-healthy}" ;;
+            *org.opencontainers.image.revision*) revision_of "$image" ;;
+            *) echo "fake docker: unexpected format $format" >&2; exit 2 ;;
+        esac
+        ;;
+    exec)
+        if [[ "$*" == *pg_dump* ]]; then
+            [[ ! -f "$state/fail-pg_dump" ]] || { echo "pg_dump: error: connection failed" >&2; exit 1; }
+            if [[ -f "$state/kill-during-dump" ]]; then
+                rm -f -- "$state/kill-during-dump"
+                kill -s KILL "$PPID"
+                exec sleep 30
+            fi
+            echo "PGDMP"
+        else
+            cat >/dev/null
+        fi
+        ;;
+    compose) shift; compose "$@" ;;
+    *) echo "fake docker: unexpected $*" >&2; exit 2 ;;
+esac

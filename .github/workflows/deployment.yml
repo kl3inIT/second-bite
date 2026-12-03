@@ -1,0 +1,45 @@
+name: Deployment
+
+# Checks deploy.sh, the script the Deploy workflow runs on the host, and rollout.sh, the workflow's own side
+# (docs/runbooks/ci-cd.md): shellcheck, then infrastructure/test/deploy-test.sh, which runs both against stand-ins for
+# docker, ssh, scp and sudo and checks what the host is left running when a deployment succeeds, fails, is
+# interrupted, is killed or is refused (#271).
+"on":
+  push:
+    paths:
+      - "infrastructure/deployment/**"
+      - "infrastructure/test/**"
+      - ".github/workflows/deployment.yml"
+      - ".github/workflows/deploy.yml"
+  pull_request:
+    paths:
+      - "infrastructure/deployment/**"
+      - "infrastructure/test/**"
+      - ".github/workflows/deployment.yml"
+      - ".github/workflows/deploy.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deployment-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  test:
+    name: Test deploy.sh
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the scripts
+        run: >-
+          shellcheck infrastructure/deployment/deploy.sh infrastructure/deployment/rollout.sh
+          infrastructure/test/deploy-test.sh infrastructure/test/fake-docker
+      # The test mounts its own /apps in a private mount namespace, which needs root here.
+      - name: Run deploy.sh against a stand-in docker
+        run: |
+          sudo install -d /apps
+          sudo bash infrastructure/test/deploy-test.sh

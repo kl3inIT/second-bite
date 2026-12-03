@@ -14,6 +14,11 @@ name: Deploy
         required: false
         default: ''
         type: string
+      allow_older_release:
+        description: Roll back on purpose to a release older than the one the environment runs; deploy.sh refuses it otherwise
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read # Check out the deployment files of the release.
@@ -65,11 +70,25 @@ jobs:
           printf 'sha=%s\nrun_id=%s\nrelease=%s-%s-%s\nready=true\n' \
             "$sha" "$CI_RUN_ID" "$sha" "$CI_RUN_ID" "$attempt" >> "$GITHUB_OUTPUT"
 
-      - name: Check out the deployment files of the release
+      # deploy.sh and rollout.sh come from this workflow's own revision (main), so every release, one built before a
+      # fix to them included, is deployed, refused or recovered by the current scripts (#271). The callers are in the
+      # same commit as this file, so github.workflow_sha is its revision.
+      - name: Check out the deployment scripts of this workflow
+        if: steps.release.outputs.ready == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          sparse-checkout: infrastructure/deployment
+          persist-credentials: false
+
+      # The compositions describe the release's own containers, so they come from its commit.
+      - name: Check out the compositions of the release
         if: steps.release.outputs.ready == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ steps.release.outputs.sha }}
+          path: release-source
+          sparse-checkout: infrastructure/deployment
           persist-credentials: false
 
       - name: Download the release
@@ -119,25 +138,19 @@ jobs:
           RELEASE: ${{ steps.release.outputs.release }}
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DEPLOY_ENVIRONMENT: ${{ inputs.environment }}
-        run: |
-          case "$DEPLOY_ENVIRONMENT" in
-            staging) root=/apps/secondbite-staging url=https://preview.secondbite.vadan.app ;;
-            production) root=/apps/secondbite-production url=https://secondbite.vadan.app ;;
-            *) echo "unknown environment $DEPLOY_ENVIRONMENT" >&2; exit 1 ;;
-          esac
-          ssh_config="$RUNNER_TEMP/deploy-ssh/config"
-          remote="$root/incoming/$RELEASE"
-          cp infrastructure/deployment/{deploy.sh,compose.base.yaml,"compose.$DEPLOY_ENVIRONMENT.yaml"} release/
-          ssh -F "$ssh_config" deploy-target "mkdir -m 0700 '$remote'"
-          scp -F "$ssh_config" release/* "deploy-target:$remote/"
-          printf '%s' "$REGISTRY_TOKEN" | ssh -F "$ssh_config" deploy-target \
-            "sudo -n bash '$remote/deploy.sh' '$DEPLOY_ENVIRONMENT' '$RELEASE' '$GITHUB_ACTOR'"
-          echo "Release $RELEASE is running on $url." >> "$GITHUB_STEP_SUMMARY"
+          ALLOW_OLDER_RELEASE: ${{ inputs.allow_older_release }}
+        run: bash infrastructure/deployment/rollout.sh upload release release-source
 
-      - name: Report an interrupted deployment
-        if: ${{ failure() || cancelled() }}
-        run: |
-          echo 'The deployment did not finish. Nothing was rolled back; follow docs/runbooks/ci-cd.md.' >> "$GITHUB_STEP_SUMMARY"
+      # The second layer behind deploy.sh's own restore (#271): a cancelled or failed job asks the host to run the release
+      # deployments/current.env records. deploy.sh --recover waits for a deployment still running there and changes
+      # nothing when that release runs. GitHub gives a cancelled job's last steps five minutes.
+      - name: Bring back the recorded release after an interrupted deployment
+        if: ${{ (failure() || cancelled()) && steps.release.outputs.ready == 'true' }}
+        timeout-minutes: 5
+        env:
+          RELEASE: ${{ steps.release.outputs.release }}
+          DEPLOY_ENVIRONMENT: ${{ inputs.environment }}
+        run: bash infrastructure/deployment/rollout.sh recover
 
       - name: Remove the deployment identity
         if: ${{ always() }}
