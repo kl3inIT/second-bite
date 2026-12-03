@@ -44,6 +44,12 @@ gh run watch <deployment run> --exit-status
 
 The production run waits until its reviewer approves it in the run's page or with `gh run`.
 
+A run may wait days for its reviewer, and a newer release may reach production meanwhile. `deploy.sh` therefore refuses a release older than the one the environment runs (a smaller Release run id than `SECONDBITE_RELEASE` in `deployments/current.env`), before it stops anything; the run fails and production keeps its release. Deploying the running release again is allowed. To roll back on purpose, dispatch the environment's workflow with `allow_older_release`:
+
+```text
+gh workflow run deploy-production.yml --ref main -f ci_run_id=<older Release run> -f allow_older_release=true
+```
+
 Deploy does the following:
 
 1. **Checks the run.** The Release run must be a successful push to `main` of this repository, and its `Publish release` job must have passed. An automatic run stops there if a newer Release run of `main` exists, because that release deploys after its own run.
@@ -51,7 +57,8 @@ Deploy does the following:
    - a pinned host key;
    - the environment's own deployment key and user, which exist only for the duration of the job, so staging's key cannot roll out production;
    - the runner's own `ssh`, not a third-party SSH action.
-3. **Runs the script.** It runs `deploy.sh <environment> <release> <actor>` under the deployment user's one sudo rule, and passes the job's package-read token on standard input.
+3. **Runs the script.** It runs `deploy.sh <environment> <release> <actor>` under the deployment user's one sudo rule, and passes the job's package-read token on standard input; `--allow-older-release` follows when the run was dispatched with `allow_older_release`.
+4. **Brings the recorded release back when the job fails or is cancelled.** Once the script has started, a failed or cancelled job runs `deploy.sh <environment> --recover` through the same sudo rule (#271). It waits up to four minutes for a deployment still running on the host, then starts the release `deployments/current.env` records if that is not what runs; otherwise it changes nothing. GitHub gives a cancelled job's last steps five minutes.
 
 `deploy.sh` does the following:
 
@@ -59,12 +66,15 @@ Deploy does the following:
   - takes the environment's lock;
   - refuses a malformed release;
   - refuses an environment file that is not root's with mode `0600`;
-  - refuses a missing secret file.
+  - refuses a missing secret file;
+  - refuses a release older than the running one, unless `--allow-older-release` is given.
 - **Checks the images:** pulls the server and web images, and on staging the preview's, and checks that their `revision` label is the release's SHA.
 - **Saves the database:** when a database is running, stops the server and saves a `pg_dump` that `pg_restore --list` can read, to `backups/pre-deploy-<release>.dump`.
 - **Starts the composition** with `up --wait`: PostgreSQL first, then the server, which migrates as it starts, then the web once the server is healthy.
 - **Records the release:** checks the running revisions and writes the release to `deployments/current.env`, and the one before it to `previous.env`.
 - **Removes old images:** removes every Second Bite image except those of the current and previous releases of every environment on the host, since staging and production share images. It never prunes, which would remove BeyondPilot's and MemoryOS's images too.
+- **Restores the recorded release when the new one is not accepted.** From the moment it stops the server or replaces a container until it records the release, a failure (a dump, an image, `up --wait`, a revision) or SIGHUP, SIGINT or SIGTERM makes it start the release `deployments/current.env` records again: `compose up` with that release's own compose files from `incoming/` and its images, which the cleanups keep. It holds the lock until that ends.
+- **Keeps its output** in `deployments/deploy.log` (the previous megabyte in `deploy.log.1`), through a `tee` that outlives the SSH session. A cancelled job or a lost connection therefore no longer kills it halfway: it goes on to its end on the host, and either its release is accepted or the recorded one runs again.
 
 The site is down for the few seconds the server takes to restart and migrate. There is no zero-downtime rollout.
 
@@ -335,17 +345,26 @@ Production's proxy host is id 10, the one staging used until 31 October 2026: it
 
 ## Failure and recovery
 
-A failed or cancelled deployment rolls nothing back. The job summary says it did not finish; the host keeps the pre-deployment dump and `deployments/previous.env`. Read the state as root:
+A failed or cancelled deployment leaves the environment running: the new release if it was accepted, else the release `deployments/current.env` records, which `deploy.sh` and then the workflow's recovery step start again. A migration the new server ran is not undone; the host keeps the pre-deployment dump and `deployments/previous.env`. The job summary says what happened. Read the state as root:
 
 ```sh
 env=production   # or staging
 cd /apps/secondbite-$env
 cat deployments/current.env deployments/previous.env
+tail -n 100 deployments/deploy.log
 docker compose --project-name secondbite-$env ps
 docker logs --tail 200 secondbite-$env-server
 ```
 
-- **The release is bad, and its migrations changed nothing:** deploy the previous release again. Dispatch the environment's Deploy workflow with the Release run named in `previous.env` (`SECONDBITE_RELEASE` is `<sha>-<run>-<attempt>`).
+When the recorded release is not running, for instance after a deployment killed outright or a reboot, start it again as the workflow does:
+
+```sh
+release=$(sed --quiet 's/^SECONDBITE_RELEASE=//p' deployments/current.env)
+bash incoming/$release/deploy.sh $env --recover
+```
+
+- **The release is bad, and its migrations changed nothing:** deploy the previous release again. Dispatch the environment's Deploy workflow with the Release run named in `previous.env` (`SECONDBITE_RELEASE` is `<sha>-<run>-<attempt>`) and `allow_older_release=true`.
+- **The recorded release does not start again after a migration:** an older server may refuse a newer schema. Fix forward, or restore the dump as below.
 - **A migration ran:** fix forward with a new release. Or restore the dump taken before the deployment, then deploy the previous release. Restoring discards every write made after the dump.
 
   ```sh

@@ -14,6 +14,11 @@ name: Deploy
         required: false
         default: ''
         type: string
+      allow_older_release:
+        description: Roll back on purpose to a release older than the one the environment runs; deploy.sh refuses it otherwise
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read # Check out the deployment files of the release.
@@ -119,6 +124,7 @@ jobs:
           RELEASE: ${{ steps.release.outputs.release }}
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DEPLOY_ENVIRONMENT: ${{ inputs.environment }}
+          ALLOW_OLDER_RELEASE: ${{ inputs.allow_older_release }}
         run: |
           case "$DEPLOY_ENVIRONMENT" in
             staging) root=/apps/secondbite-staging url=https://preview.secondbite.vadan.app ;;
@@ -130,14 +136,43 @@ jobs:
           cp infrastructure/deployment/{deploy.sh,compose.base.yaml,"compose.$DEPLOY_ENVIRONMENT.yaml"} release/
           ssh -F "$ssh_config" deploy-target "mkdir -m 0700 '$remote'"
           scp -F "$ssh_config" release/* "deploy-target:$remote/"
+          # deploy.sh refuses a release older than the one running unless the caller rolls back on purpose.
+          rollback=''
+          if [[ "$ALLOW_OLDER_RELEASE" == true ]]; then
+            rollback=' --allow-older-release'
+          fi
+          # From here the host may stop the server; the recovery step below then has something to check.
+          touch "$RUNNER_TEMP/deploy-started"
           printf '%s' "$REGISTRY_TOKEN" | ssh -F "$ssh_config" deploy-target \
-            "sudo -n bash '$remote/deploy.sh' '$DEPLOY_ENVIRONMENT' '$RELEASE' '$GITHUB_ACTOR'"
+            "sudo -n bash '$remote/deploy.sh' '$DEPLOY_ENVIRONMENT' '$RELEASE' '$GITHUB_ACTOR'$rollback"
           echo "Release $RELEASE is running on $url." >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Report an interrupted deployment
-        if: ${{ failure() || cancelled() }}
+      # The second layer behind deploy.sh's own restore (#271): a cancelled or failed job asks the host to run the release
+      # deployments/current.env records. deploy.sh --recover waits for a deployment still running there and changes
+      # nothing when that release runs. GitHub gives a cancelled job's last steps five minutes.
+      - name: Bring back the recorded release after an interrupted deployment
+        if: ${{ (failure() || cancelled()) && steps.release.outputs.ready == 'true' }}
+        timeout-minutes: 5
+        env:
+          RELEASE: ${{ steps.release.outputs.release }}
+          DEPLOY_ENVIRONMENT: ${{ inputs.environment }}
         run: |
-          echo 'The deployment did not finish. Nothing was rolled back; follow docs/runbooks/ci-cd.md.' >> "$GITHUB_STEP_SUMMARY"
+          if [[ ! -f "$RUNNER_TEMP/deploy-started" ]]; then
+            echo 'The deployment stopped before deploy.sh ran; nothing on the host changed.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          case "$DEPLOY_ENVIRONMENT" in
+            staging) root=/apps/secondbite-staging ;;
+            production) root=/apps/secondbite-production ;;
+            *) echo "unknown environment $DEPLOY_ENVIRONMENT" >&2; exit 1 ;;
+          esac
+          if ssh -F "$RUNNER_TEMP/deploy-ssh/config" deploy-target \
+            "sudo -n bash '$root/incoming/$RELEASE/deploy.sh' '$DEPLOY_ENVIRONMENT' --recover"; then
+            echo 'The deployment did not finish; the host runs the release deployments/current.env records.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'The deployment did not finish and the recorded release could not be confirmed; follow docs/runbooks/ci-cd.md.' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
 
       - name: Remove the deployment identity
         if: ${{ always() }}

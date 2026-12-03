@@ -264,13 +264,13 @@ test_recover_waits_for_a_deployment_that_holds_the_lock() {
     expect_running production server "$old"
 }
 
-test_recover_refuses_other_arguments() {
+test_recover_takes_no_other_argument() {
     provision production
     status=0
     output=$(bash "/apps/secondbite-production/incoming/$new/deploy.sh" production --recover now </dev/null 2>&1) ||
         status=$?
     expect_status 1
-    expect_output "usage"
+    expect_output "release must be"
     expect_calls "compose" 0
 }
 

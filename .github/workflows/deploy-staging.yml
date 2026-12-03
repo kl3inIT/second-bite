@@ -13,6 +13,11 @@ name: Deploy staging
         description: Successful main Release run whose release to deploy
         required: true
         type: string
+      allow_older_release:
+        description: Roll back on purpose to a release older than the one running; refused otherwise
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read # Check out the deployment files of the release.
@@ -37,4 +42,5 @@ jobs:
     with:
       environment: staging
       ci_run_id: ${{ inputs.ci_run_id }}
+      allow_older_release: ${{ inputs.allow_older_release == true }}
     secrets: inherit

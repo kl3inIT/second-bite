@@ -3,13 +3,24 @@
 # uploads this script, the compositions and images.env to <root>/incoming/<release>/ and runs it under a sudo rule of
 # the deployment user:
 #
-#   sudo -n bash <root>/incoming/<release>/deploy.sh <environment> <release> <actor>   (registry token on standard input)
+#   sudo -n bash <root>/incoming/<release>/deploy.sh <environment> <release> <actor> [--allow-older-release]
+#       (registry token on standard input)
+#   sudo -n bash <root>/incoming/<release>/deploy.sh <environment> --recover
 #
 # <environment> is staging or production; it selects the directory, the Compose project, the containers, the
 # environment file and the overlay, so environments never touch each other. Only staging runs the preview. <release> is
 # <source SHA>-<Release run>-<attempt>. Adapted from BeyondPilot's deploy.sh, which runs on the same host.
-# Nothing here rolls back on its own: a failure leaves the database backup and the previous release recorded for an
-# operator.
+#
+# The environment ends with a release running, whatever happens to the deployment (#271):
+# - a release older than the one running is refused before anything stops, unless --allow-older-release rolls back on
+#   purpose;
+# - once the server is stopped or a container replaced, a deployment that fails or receives SIGHUP, SIGINT or SIGTERM
+#   before its release is accepted starts the release deployments/current.env records again, under the lock;
+# - its output also goes to deployments/deploy.log through a tee that outlives the SSH session, so a cancelled job or a
+#   lost connection does not kill it halfway: it goes on to its end;
+# - --recover, which the workflow runs when its job fails or is cancelled, waits for the lock and starts the recorded
+#   release when it is not what runs, as a second layer for a deployment killed outright.
+# A migration is never undone: the pre-deployment dump stays for an operator (docs/runbooks/ci-cd.md).
 set -euo pipefail
 umask 077
 
@@ -18,7 +29,8 @@ fail() {
     exit 1
 }
 
-[[ $# -eq 3 ]] || fail "usage: deploy.sh <environment> <release> <actor>"
+usage="usage: deploy.sh <environment> <release> <actor> [--allow-older-release] | deploy.sh <environment> --recover"
+[[ $# -ge 2 ]] || fail "$usage"
 environment=$1
 case "$environment" in
     staging) project=secondbite-staging ;;
@@ -30,18 +42,56 @@ readonly root="/apps/$project"
 readonly env_file="$root/.env.$environment"
 readonly deployments="$root/deployments"
 readonly backups="$root/backups"
+readonly record="$deployments/current.env"
+readonly release_pattern='^([0-9a-f]{40})-([1-9][0-9]*)-[1-9][0-9]*$'
+services=(server web)
+if [[ "$environment" == staging ]]; then
+    services+=(preview)
+fi
+readonly services
 
-release=$2
-actor=$3
-[[ "$release" =~ ^([0-9a-f]{40})-[1-9][0-9]*-[1-9][0-9]*$ ]] || fail "release must be <sha>-<run>-<attempt>"
-sha=${BASH_REMATCH[1]}
-[[ "$actor" =~ ^[A-Za-z0-9][A-Za-z0-9-]*(\[bot\])?$ ]] || fail "actor is not a GitHub login"
-incoming="$root/incoming/$release"
+mode=deploy
+allow_older=false
+if [[ $# -eq 2 && "$2" == --recover ]]; then
+    mode=recover
+else
+    if [[ $# -eq 4 && "$4" == --allow-older-release ]]; then
+        allow_older=true
+    elif [[ $# -ne 3 ]]; then
+        fail "$usage"
+    fi
+    release=$2
+    actor=$3
+    [[ "$release" =~ $release_pattern ]] || fail "release must be <sha>-<run>-<attempt>"
+    sha=${BASH_REMATCH[1]}
+    run=${BASH_REMATCH[2]}
+    [[ "$actor" =~ ^[A-Za-z0-9][A-Za-z0-9-]*(\[bot\])?$ ]] || fail "actor is not a GitHub login"
+    incoming="$root/incoming/$release"
+fi
+readonly mode allow_older
 
-# One deployment at a time; a second one fails instead of waiting behind the first.
 install -d -m 0700 "$deployments" "$backups"
+
+# Everything below is also kept in deployments/deploy.log. tee goes on writing the log when the SSH session that reads
+# it closes, so a later write never kills this script with SIGPIPE, as the cancelled run of #271 was killed with the
+# server stopped.
+log="$deployments/deploy.log"
+if [[ -f "$log" && "$(stat --format '%s' "$log")" -gt 1048576 ]]; then
+    mv --force -- "$log" "$log.1"
+fi
+exec > >(trap '' HUP INT TERM PIPE; exec tee --append --output-error=warn-nopipe "$log") 2>&1
+trap '' PIPE
+echo "deploy: $(date --utc +%Y-%m-%dT%H:%M:%SZ) $mode $environment ${release:-}"
+
+# One deployment at a time; a second one fails instead of waiting behind the first. Recovery waits for a deployment that
+# still runs, since that one restores on its own if it fails, and within the five minutes GitHub gives a cancelled
+# job's last steps.
 exec 9>"$deployments/lock"
-flock --nonblock 9 || fail "another deployment holds the lock"
+if [[ "$mode" == recover ]]; then
+    flock --timeout 240 9 || fail "a deployment still holds the lock; it restores the recorded release if it fails"
+else
+    flock --nonblock 9 || fail "another deployment holds the lock"
+fi
 
 # The environment file is the only input the host adds, so it must be exactly what the runbook provisions.
 [[ -f "$env_file" && ! -L "$env_file" ]] || fail "$env_file is missing or a symlink"
@@ -51,6 +101,86 @@ flock --nonblock 9 || fail "another deployment holds the lock"
 for secret in database-password email-settings-key sign-in-code-key push-private-key; do
     [[ -s "$root/secrets/$secret" ]] || fail "secret file $root/secrets/$secret is missing or empty"
 done
+
+# A value of the accepted release, read as data from deployments/current.env; empty before the first deployment.
+recorded() {
+    local value
+    value=$(grep --max-count=1 "^$1=" "$record" 2>/dev/null | cut --delimiter='=' --fields=2-) || true
+    printf '%s' "$value"
+}
+
+# Whether every container of the environment runs the image of the accepted release.
+recorded_release_running() {
+    local service state
+    for service in "${services[@]}"; do
+        state=$(docker inspect --format '{{.State.Running}} {{.Config.Image}}' "$project-$service" 2>/dev/null) ||
+            return 1
+        [[ "$state" == "true $(recorded "SECONDBITE_${service^^}_IMAGE")" ]] || return 1
+    done
+}
+
+# Starts the accepted release again with the compositions it was deployed with, which the bundle cleanup keeps. Its
+# images are on the host (the image cleanup keeps them), so nothing is pulled.
+restore_recorded_release() {
+    local accepted bundle file
+    accepted=$(recorded SECONDBITE_RELEASE)
+    if [[ ! "$accepted" =~ $release_pattern ]]; then
+        echo "deploy: no accepted release is recorded in $record; nothing to restore" >&2
+        return 1
+    fi
+    bundle="$root/incoming/$accepted"
+    for file in compose.base.yaml "compose.$environment.yaml"; do
+        if [[ ! -f "$bundle/$file" || -L "$bundle/$file" ]]; then
+            echo "deploy: $bundle/$file is missing; cannot restore $accepted" >&2
+            return 1
+        fi
+    done
+    echo "deploy: restoring $accepted on $environment" >&2
+    docker compose --project-name "$project" --env-file "$env_file" --env-file "$record" \
+        --file "$bundle/compose.base.yaml" --file "$bundle/compose.$environment.yaml" \
+        up --detach --wait --wait-timeout 300 --remove-orphans --pull never || return 1
+    recorded_release_running || return 1
+    echo "deploy: $accepted is running on $environment again" >&2
+}
+
+if [[ "$mode" == recover ]]; then
+    trap '' HUP INT TERM
+    if [[ ! -f "$record" ]]; then
+        echo "deploy: no release has been accepted on $environment; nothing to recover"
+    elif recorded_release_running; then
+        echo "deploy: $(recorded SECONDBITE_RELEASE) is running on $environment; nothing to recover"
+    else
+        restore_recorded_release || fail "the accepted release did not start again; follow docs/runbooks/ci-cd.md"
+    fi
+    exit 0
+fi
+
+# Once a container is stopped or replaced, the release is either accepted or the recorded one runs again. The traps
+# run between commands, so the lock is still held while the release is restored.
+touched=false
+accepted=false
+finish() {
+    local status=$?
+    trap '' HUP INT TERM
+    set +e
+    if [[ "$touched" == true && "$accepted" == false ]]; then
+        echo "deploy: $release was not accepted (exit status $status)" >&2
+        restore_recorded_release || echo "deploy: $environment may be down; follow docs/runbooks/ci-cd.md" >&2
+    fi
+    [[ -z "${DOCKER_CONFIG:-}" ]] || rm -rf -- "$DOCKER_CONFIG"
+    exit "$status"
+}
+trap finish EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+# A run that waited, as production's waits for its reviewer, must not take the environment back to an older release.
+# Release run ids grow, so a smaller one is older; the same run deploys again.
+running=$(recorded SECONDBITE_RELEASE)
+if [[ "$allow_older" == false && "$running" =~ $release_pattern ]] && ((run < BASH_REMATCH[2])); then
+    fail "$release is older than $running, which runs on $environment; pass --allow-older-release to roll back"
+fi
 
 for file in images.env compose.base.yaml "compose.$environment.yaml"; do
     [[ -f "$incoming/$file" && ! -L "$incoming/$file" ]] || fail "$incoming/$file is missing"
@@ -70,18 +200,15 @@ preview_image=$(release_value SECONDBITE_PREVIEW_IMAGE)
 [[ "$web_image" =~ ^ghcr\.io/kl3init/second-bite-web@sha256:[0-9a-f]{64}$ ]] || fail "unexpected web image"
 [[ "$preview_image" =~ ^ghcr\.io/kl3init/second-bite-preview@sha256:[0-9a-f]{64}$ ]] || fail "unexpected preview image"
 images=("$server_image" "$web_image")
-containers=("$project-server" "$project-web")
 if [[ "$environment" == staging ]]; then
     images+=("$preview_image")
-    containers+=("$project-preview")
 fi
 
-# The workflow's short-lived token pulls the private images; its credential file goes when this script exits.
+# The workflow's short-lived token pulls the private images; its credential file goes when this script exits (finish).
 registry_token=$(cat)
 [[ -n "$registry_token" ]] || fail "no registry token on standard input"
 DOCKER_CONFIG=$(mktemp --directory)
 export DOCKER_CONFIG
-trap 'rm -rf -- "$DOCKER_CONFIG"' EXIT
 printf '%s' "$registry_token" | docker login ghcr.io --username "$actor" --password-stdin >/dev/null
 unset registry_token
 for image in "${images[@]}"; do
@@ -98,6 +225,7 @@ compose=(docker compose --project-name "$project"
 
 # Before the server migrates a database that holds data, stop the writer and keep a dump that pg_restore can read.
 if [[ "$(docker inspect --format '{{.State.Running}}' "$project-postgres" 2>/dev/null || true)" == true ]]; then
+    touched=true
     "${compose[@]}" stop server
     dump="$backups/pre-deploy-$release.dump"
     docker exec "$project-postgres" pg_dump --username=secondbite --dbname=secondbite --format=custom >"$dump"
@@ -106,29 +234,33 @@ if [[ "$(docker inspect --format '{{.State.Running}}' "$project-postgres" 2>/dev
 fi
 
 # PostgreSQL first, then the server (it migrates as it starts), then the web once the server is healthy.
+touched=true
 "${compose[@]}" up --detach --wait --wait-timeout 300 --remove-orphans
 
-for container in "${containers[@]}"; do
-    revision=$(docker inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$container")
-    [[ "$revision" == "$sha" ]] || fail "$container runs $revision, not $sha"
+for service in "${services[@]}"; do
+    revision=$(docker inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$project-$service")
+    [[ "$revision" == "$sha" ]] || fail "$project-$service runs $revision, not $sha"
 done
 
-# The accepted release, and the one before it as the target of a manual rollback.
-if [[ -f "$deployments/current.env" ]]; then
-    cp "$deployments/current.env" "$deployments/previous.env"
-fi
+# The accepted release, and the one before it as the target of a manual rollback. current.env is replaced in one
+# rename, so an interruption leaves either record whole, and restoring it starts what it names.
 {
     cat "$incoming/images.env"
     printf 'SECONDBITE_RELEASE=%s\nSECONDBITE_DEPLOYED_BY=%s\nSECONDBITE_DEPLOYED_AT=%s\n' \
         "$release" "$actor" "$(date --utc +%Y-%m-%dT%H:%M:%SZ)"
-} >"$deployments/current.env"
+} >"$record.new"
+if [[ -f "$record" ]]; then
+    cp "$record" "$deployments/previous.env"
+fi
+mv --force -- "$record.new" "$record"
+accepted=true
 
 # Keep the bundles of the current and previous releases and the five newest pre-deployment dumps.
 # The first deployment has no previous.env, so only the records that exist are read.
 keep=""
-for record in "$deployments/current.env" "$deployments/previous.env"; do
-    if [[ -f "$record" ]]; then
-        keep+="$(sed --quiet 's/^SECONDBITE_RELEASE=//p' "$record")"$'\n'
+for kept in "$record" "$deployments/previous.env"; do
+    if [[ -f "$kept" ]]; then
+        keep+="$(sed --quiet 's/^SECONDBITE_RELEASE=//p' "$kept")"$'\n'
     fi
 done
 for directory in "$root"/incoming/*/; do
