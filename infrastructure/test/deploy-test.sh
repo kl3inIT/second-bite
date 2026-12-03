@@ -134,13 +134,16 @@ release_checkout() {
 
 # workflow <upload|recover> <environment> <release> [allow older]: the steps of the Deploy workflow; sets $status, $output.
 workflow() {
-    local step=$1 environment=$2 release=$3 allow=${4:-false}
+    local step=$1 environment=$2 release=$3 allow=${4:-false} arguments=("$1")
+    if [[ "$step" == upload ]]; then
+        arguments+=(release release-source)
+    fi
     mkdir -p "$work/runner/deploy-ssh"
     touch "$work/runner/deploy-ssh/config" "$work/summary"
     status=0
     output=$(cd "$work" && DEPLOY_ENVIRONMENT=$environment RELEASE=$release ALLOW_OLDER_RELEASE=$allow \
         REGISTRY_TOKEN=registry-token GITHUB_ACTOR=tester RUNNER_TEMP="$work/runner" GITHUB_STEP_SUMMARY="$work/summary" \
-        env --default-signal bash "$here/../deployment/rollout.sh" "$step" release release-source 2>&1) || status=$?
+        env --default-signal bash "$here/../deployment/rollout.sh" "${arguments[@]}" 2>&1) || status=$?
 }
 
 problem() {

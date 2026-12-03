@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Rolls a verified release out to one environment of the shared host (docs/runbooks/ci-cd.md). The Deploy workflow
-# uploads this script, the compositions and images.env to <root>/incoming/<release>/ and runs it under a sudo rule of
-# the deployment user:
+# (rollout.sh) uploads this script from its own revision, with the release's compositions and images.env, to
+# <root>/incoming/<release>/ and runs it under a sudo rule of the deployment user:
 #
 #   sudo -n bash <root>/incoming/<release>/deploy.sh <environment> <release> <actor> [--allow-older-release]
 #       (registry token on standard input)
@@ -19,7 +19,9 @@
 # - its output also goes to deployments/deploy.log through a tee that outlives the SSH session, so a cancelled job or a
 #   lost connection does not kill it halfway: it goes on to its end;
 # - --recover, which the workflow runs when its job fails or is cancelled, waits for the lock and starts the recorded
-#   release when it is not what runs, as a second layer for a deployment killed outright.
+#   release when it is not what runs healthy, as a second layer for a deployment killed outright. Only this script's
+#   own process holds the lock: the commands it starts get no copy of it and die with it, so a killed deployment
+#   frees the lock at once.
 # A migration is never undone: the pre-deployment dump stays for an operator (docs/runbooks/ci-cd.md).
 set -euo pipefail
 umask 077
@@ -44,6 +46,8 @@ readonly deployments="$root/deployments"
 readonly backups="$root/backups"
 readonly record="$deployments/current.env"
 readonly release_pattern='^([0-9a-f]{40})-([1-9][0-9]*)-[1-9][0-9]*$'
+# Staging and production share the host's images; this lock orders their records and image cleanups.
+readonly images_lock=/apps/secondbite-images.lock
 services=(server web)
 if [[ "$environment" == staging ]]; then
     services+=(preview)
@@ -88,7 +92,8 @@ echo "deploy: $(date --utc +%Y-%m-%dT%H:%M:%SZ) $mode $environment ${release:-}"
 # job's last steps.
 exec 9>"$deployments/lock"
 if [[ "$mode" == recover ]]; then
-    flock --timeout 240 9 || fail "a deployment still holds the lock; it restores the recorded release if it fails"
+    flock --timeout 240 9 ||
+        fail "deploy.sh still runs and holds the lock; it restores the recorded release itself if it fails"
 else
     flock --nonblock 9 || fail "another deployment holds the lock"
 fi
@@ -102,6 +107,18 @@ for secret in database-password email-settings-key sign-in-code-key push-private
     [[ -s "$root/secrets/$secret" ]] || fail "secret file $root/secrets/$secret is missing or empty"
 done
 
+# Every docker command runs without the locks (descriptors 8 and 9) and is killed when this script dies: a pg_dump or
+# an up left behind by a killed deployment would otherwise keep the lock and race the recovery.
+docker() {
+    setpriv --pdeathsig KILL -- docker "$@" 8>&- 9>&-
+}
+
+# Whether Release run id $1 is older than $2. Ids have no leading zero, so they compare by length, then as text:
+# none is too long to compare.
+older_run() {
+    ((${#1} < ${#2})) || [[ ${#1} -eq ${#2} && "$1" < "$2" ]]
+}
+
 # A value of the accepted release, read as data from deployments/current.env; empty before the first deployment.
 recorded() {
     local value
@@ -109,13 +126,15 @@ recorded() {
     printf '%s' "$value"
 }
 
-# Whether every container of the environment runs the image of the accepted release.
+# Whether every container of the environment runs the image of the accepted release and passes its health check.
 recorded_release_running() {
-    local service state
+    local service state expected
     for service in "${services[@]}"; do
-        state=$(docker inspect --format '{{.State.Running}} {{.Config.Image}}' "$project-$service" 2>/dev/null) ||
-            return 1
-        [[ "$state" == "true $(recorded "SECONDBITE_${service^^}_IMAGE")" ]] || return 1
+        state=$(docker inspect --format \
+            '{{.State.Running}} {{.Config.Image}} {{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' \
+            "$project-$service" 2>/dev/null) || return 1
+        expected="true $(recorded "SECONDBITE_${service^^}_IMAGE")"
+        [[ "$state" == "$expected healthy" || "$state" == "$expected none" ]] || return 1
     done
 }
 
@@ -146,7 +165,7 @@ restore_recorded_release() {
 if [[ "$mode" == recover ]]; then
     trap '' HUP INT TERM
     if [[ ! -f "$record" ]]; then
-        echo "deploy: no release has been accepted on $environment; nothing to recover"
+        fail "no release has been accepted on $environment; there is nothing to bring back"
     elif recorded_release_running; then
         echo "deploy: $(recorded SECONDBITE_RELEASE) is running on $environment; nothing to recover"
     else
@@ -178,7 +197,7 @@ trap 'exit 143' TERM
 # A run that waited, as production's waits for its reviewer, must not take the environment back to an older release.
 # Release run ids grow, so a smaller one is older; the same run deploys again.
 running=$(recorded SECONDBITE_RELEASE)
-if [[ "$allow_older" == false && "$running" =~ $release_pattern ]] && ((run < BASH_REMATCH[2])); then
+if [[ "$allow_older" == false && "$running" =~ $release_pattern ]] && older_run "$run" "${BASH_REMATCH[2]}"; then
     fail "$release is older than $running, which runs on $environment; pass --allow-older-release to roll back"
 fi
 
@@ -228,7 +247,8 @@ if [[ "$(docker inspect --format '{{.State.Running}}' "$project-postgres" 2>/dev
     touched=true
     "${compose[@]}" stop server
     dump="$backups/pre-deploy-$release.dump"
-    docker exec "$project-postgres" pg_dump --username=secondbite --dbname=secondbite --format=custom >"$dump"
+    # Bounded inside the container, where pg_dump runs: three minutes, then the deployment fails and restores.
+    docker exec "$project-postgres" timeout 180 pg_dump --username=secondbite --dbname=secondbite --format=custom >"$dump"
     docker exec --interactive "$project-postgres" pg_restore --list <"$dump" >/dev/null
     echo "deploy: database saved to $dump"
 fi
@@ -243,7 +263,11 @@ for service in "${services[@]}"; do
 done
 
 # The accepted release, and the one before it as the target of a manual rollback. current.env is replaced in one
-# rename, so an interruption leaves either record whole, and restoring it starts what it names.
+# rename, so an interruption leaves either record whole, and restoring it starts what it names. The records change and
+# the images are cleaned up under the host's image lock, so the other environment's cleanup never works from records
+# older than these, and never removes an image a record names.
+exec 8>"$images_lock"
+flock --timeout 120 8 || fail "the other environment's image cleanup holds $images_lock"
 {
     cat "$incoming/images.env"
     printf 'SECONDBITE_RELEASE=%s\nSECONDBITE_DEPLOYED_BY=%s\nSECONDBITE_DEPLOYED_AT=%s\n' \

@@ -53,12 +53,12 @@ gh workflow run deploy-production.yml --ref main -f ci_run_id=<older Release run
 Deploy does the following:
 
 1. **Checks the run.** The Release run must be a successful push to `main` of this repository, and its `Publish release` job must have passed. An automatic run stops there if a newer Release run of `main` exists, because that release deploys after its own run.
-2. **Uploads the release.** It checks out that commit and downloads its `images.env`. It copies that file, `deploy.sh`, `compose.base.yaml` and `compose.<environment>.yaml` to `/apps/secondbite-<environment>/incoming/<release>/` over SSH, with:
+2. **Uploads the release.** Its shell is [`rollout.sh`](../../infrastructure/deployment/rollout.sh). It downloads the release's `images.env` and checks out `compose.base.yaml` and `compose.<environment>.yaml` at the release's commit, since they describe its containers. It takes `deploy.sh` from its own revision of `main`, so a release built before a fix to the script is still deployed, refused or recovered by the fixed one. It copies them to `/apps/secondbite-<environment>/incoming/<release>/` over SSH, into the bundle already there when the host keeps one (deploying the current release again, or rolling back to the previous one), with:
    - a pinned host key;
    - the environment's own deployment key and user, which exist only for the duration of the job, so staging's key cannot roll out production;
    - the runner's own `ssh`, not a third-party SSH action.
 3. **Runs the script.** It runs `deploy.sh <environment> <release> <actor>` under the deployment user's one sudo rule, and passes the job's package-read token on standard input; `--allow-older-release` follows when the run was dispatched with `allow_older_release`.
-4. **Brings the recorded release back when the job fails or is cancelled.** Once the script has started, a failed or cancelled job runs `deploy.sh <environment> --recover` through the same sudo rule (#271). It waits up to four minutes for a deployment still running on the host, then starts the release `deployments/current.env` records if that is not what runs; otherwise it changes nothing. GitHub gives a cancelled job's last steps five minutes.
+4. **Brings the recorded release back when the job fails or is cancelled.** Once the script has started, a failed or cancelled job runs `deploy.sh <environment> --recover` through the same sudo rule (#271). It waits up to four minutes for a deployment still running on the host, then starts the release `deployments/current.env` records unless its containers run that release's images and pass their health checks; then it changes nothing. It fails, and the job says so, when no release has ever been accepted on the environment. GitHub gives a cancelled job's last steps five minutes.
 
 `deploy.sh` does the following:
 
@@ -69,11 +69,11 @@ Deploy does the following:
   - refuses a missing secret file;
   - refuses a release older than the running one, unless `--allow-older-release` is given.
 - **Checks the images:** pulls the server and web images, and on staging the preview's, and checks that their `revision` label is the release's SHA.
-- **Saves the database:** when a database is running, stops the server and saves a `pg_dump` that `pg_restore --list` can read, to `backups/pre-deploy-<release>.dump`.
+- **Saves the database:** when a database is running, stops the server and saves a `pg_dump` that `pg_restore --list` can read, to `backups/pre-deploy-<release>.dump`. The dump has three minutes, or the deployment fails and restores.
 - **Starts the composition** with `up --wait`: PostgreSQL first, then the server, which migrates as it starts, then the web once the server is healthy.
 - **Records the release:** checks the running revisions and writes the release to `deployments/current.env`, and the one before it to `previous.env`.
-- **Removes old images:** removes every Second Bite image except those of the current and previous releases of every environment on the host, since staging and production share images. It never prunes, which would remove BeyondPilot's and MemoryOS's images too.
-- **Restores the recorded release when the new one is not accepted.** From the moment it stops the server or replaces a container until it records the release, a failure (a dump, an image, `up --wait`, a revision) or SIGHUP, SIGINT or SIGTERM makes it start the release `deployments/current.env` records again: `compose up` with that release's own compose files from `incoming/` and its images, which the cleanups keep. It holds the lock until that ends.
+- **Removes old images:** removes every Second Bite image except those of the current and previous releases of every environment on the host, since staging and production share images. It writes its records and removes images under the host-wide lock `/apps/secondbite-images.lock`, so one environment's cleanup never works from the other's outdated records. It never prunes, which would remove BeyondPilot's and MemoryOS's images too.
+- **Restores the recorded release when the new one is not accepted.** From the moment it stops the server or replaces a container until it records the release, a failure (a dump, an image, `up --wait`, a revision) or SIGHUP, SIGINT or SIGTERM makes it start the release `deployments/current.env` records again: `compose up` with that release's own compose files from `incoming/` and its images, which the cleanups keep. It holds the lock until that ends. Only the script's own process holds the lock: the `docker` commands it starts get no copy of it and are killed with it, so a deployment killed outright leaves the lock free for `--recover` at once.
 - **Keeps its output** in `deployments/deploy.log` (the previous megabyte in `deploy.log.1`), through a `tee` that outlives the SSH session. A cancelled job or a lost connection therefore no longer kills it halfway: it goes on to its end on the host, and either its release is accepted or the recorded one runs again.
 
 The site is down for the few seconds the server takes to restart and migrate. There is no zero-downtime rollout.
@@ -96,7 +96,7 @@ Under `/apps/secondbite-<environment>`:
 | Path | Owner, mode | Holds |
 | --- | --- | --- |
 | `incoming` | the environment's deployment user, `0700` | One directory per uploaded release; `deploy.sh` keeps the current and previous ones |
-| `deployments` | root, `0700` | `lock`, `current.env`, `previous.env` |
+| `deployments` | root, `0700` | `lock`, `current.env`, `previous.env`, `deploy.log` |
 | `backups` | root, `0700` | Pre-deployment dumps (the five newest) and nightly dumps (the 14 newest) |
 | `secrets` | root, `0700` | `database-password`, `email-settings-key`, `sign-in-code-key` and `push-private-key`, each owned by uid 65532 (the server's distroless `nonroot` user) with mode `0400` |
 | `map` | root, `0755`, files world-readable | The map the web draws a store's pin on (SEC-66): `hanoi.pmtiles`, `fonts/` and `sprites/`, written by [`infrastructure/map/fetch.sh`](../../infrastructure/map/fetch.sh) and served read-only by the environment's `map` container |
@@ -356,7 +356,7 @@ docker compose --project-name secondbite-$env ps
 docker logs --tail 200 secondbite-$env-server
 ```
 
-When the recorded release is not running, for instance after a deployment killed outright or a reboot, start it again as the workflow does:
+When the recorded release is not running, for instance after a deployment killed outright or a reboot, start it again as the workflow does. Every bundle uploaded since #271 holds a `deploy.sh` with `--recover`:
 
 ```sh
 release=$(sed --quiet 's/^SECONDBITE_RELEASE=//p' deployments/current.env)

@@ -70,11 +70,25 @@ jobs:
           printf 'sha=%s\nrun_id=%s\nrelease=%s-%s-%s\nready=true\n' \
             "$sha" "$CI_RUN_ID" "$sha" "$CI_RUN_ID" "$attempt" >> "$GITHUB_OUTPUT"
 
-      - name: Check out the deployment files of the release
+      # deploy.sh and rollout.sh come from this workflow's own revision (main), so every release, one built before a
+      # fix to them included, is deployed, refused or recovered by the current scripts (#271). The callers are in the
+      # same commit as this file, so github.workflow_sha is its revision.
+      - name: Check out the deployment scripts of this workflow
+        if: steps.release.outputs.ready == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          sparse-checkout: infrastructure/deployment
+          persist-credentials: false
+
+      # The compositions describe the release's own containers, so they come from its commit.
+      - name: Check out the compositions of the release
         if: steps.release.outputs.ready == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ steps.release.outputs.sha }}
+          path: release-source
+          sparse-checkout: infrastructure/deployment
           persist-credentials: false
 
       - name: Download the release
@@ -125,27 +139,7 @@ jobs:
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DEPLOY_ENVIRONMENT: ${{ inputs.environment }}
           ALLOW_OLDER_RELEASE: ${{ inputs.allow_older_release }}
-        run: |
-          case "$DEPLOY_ENVIRONMENT" in
-            staging) root=/apps/secondbite-staging url=https://preview.secondbite.vadan.app ;;
-            production) root=/apps/secondbite-production url=https://secondbite.vadan.app ;;
-            *) echo "unknown environment $DEPLOY_ENVIRONMENT" >&2; exit 1 ;;
-          esac
-          ssh_config="$RUNNER_TEMP/deploy-ssh/config"
-          remote="$root/incoming/$RELEASE"
-          cp infrastructure/deployment/{deploy.sh,compose.base.yaml,"compose.$DEPLOY_ENVIRONMENT.yaml"} release/
-          ssh -F "$ssh_config" deploy-target "mkdir -m 0700 '$remote'"
-          scp -F "$ssh_config" release/* "deploy-target:$remote/"
-          # deploy.sh refuses a release older than the one running unless the caller rolls back on purpose.
-          rollback=''
-          if [[ "$ALLOW_OLDER_RELEASE" == true ]]; then
-            rollback=' --allow-older-release'
-          fi
-          # From here the host may stop the server; the recovery step below then has something to check.
-          touch "$RUNNER_TEMP/deploy-started"
-          printf '%s' "$REGISTRY_TOKEN" | ssh -F "$ssh_config" deploy-target \
-            "sudo -n bash '$remote/deploy.sh' '$DEPLOY_ENVIRONMENT' '$RELEASE' '$GITHUB_ACTOR'$rollback"
-          echo "Release $RELEASE is running on $url." >> "$GITHUB_STEP_SUMMARY"
+        run: bash infrastructure/deployment/rollout.sh upload release release-source
 
       # The second layer behind deploy.sh's own restore (#271): a cancelled or failed job asks the host to run the release
       # deployments/current.env records. deploy.sh --recover waits for a deployment still running there and changes
@@ -156,23 +150,7 @@ jobs:
         env:
           RELEASE: ${{ steps.release.outputs.release }}
           DEPLOY_ENVIRONMENT: ${{ inputs.environment }}
-        run: |
-          if [[ ! -f "$RUNNER_TEMP/deploy-started" ]]; then
-            echo 'The deployment stopped before deploy.sh ran; nothing on the host changed.' >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          case "$DEPLOY_ENVIRONMENT" in
-            staging) root=/apps/secondbite-staging ;;
-            production) root=/apps/secondbite-production ;;
-            *) echo "unknown environment $DEPLOY_ENVIRONMENT" >&2; exit 1 ;;
-          esac
-          if ssh -F "$RUNNER_TEMP/deploy-ssh/config" deploy-target \
-            "sudo -n bash '$root/incoming/$RELEASE/deploy.sh' '$DEPLOY_ENVIRONMENT' --recover"; then
-            echo 'The deployment did not finish; the host runs the release deployments/current.env records.' >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo 'The deployment did not finish and the recorded release could not be confirmed; follow docs/runbooks/ci-cd.md.' >> "$GITHUB_STEP_SUMMARY"
-            exit 1
-          fi
+        run: bash infrastructure/deployment/rollout.sh recover
 
       - name: Remove the deployment identity
         if: ${{ always() }}
