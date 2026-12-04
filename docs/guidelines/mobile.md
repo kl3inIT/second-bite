@@ -20,7 +20,7 @@ How the Flutter application in `mobile/` realizes the [conventions](../conventio
 
 ## Agent skills and documentation
 
-- The skills vendored in `.claude/skills/` come from the Flutter team (`flutter-*`, `dart-*`) and from Very Good Ventures (`material-theming`, `ui-package`, `accessibility`, `static-security`, `testing`, `navigation`, `internationalization`); [SOURCES.md](../../.claude/skills/SOURCES.md) lists them and where each yields to this guideline. A change follows the skill of its topic.
+- The skills vendored in `.agents/skills/` come from the Flutter team (`flutter-*`, `dart-*`) and from Very Good Ventures (`material-theming`, `ui-package`, `accessibility`, `static-security`, `testing`, `navigation`, `internationalization`); [SOURCES.md](../../.agents/skills/SOURCES.md) lists them and where each yields to this guideline. A change follows the skill of its topic.
 - A package with no official skill, Riverpod among them, is written from its own documentation for the version in use, read through Context7 before writing a kind of code the app does not have yet. A skill is a summary; when it and the package's documentation disagree, the documentation wins.
 
 ## Structure
