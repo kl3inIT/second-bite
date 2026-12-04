@@ -49,6 +49,14 @@ func TestShiftWorkbook(t *testing.T) {
 
 	checkShiftDaySheet(t, f)
 
+	if got := readCell(t, f, "Ngày 22-11", "G11"); got != "Giá niêm yết (đồng)" {
+		t.Errorf("order column heading = %q, want Giá niêm yết (đồng)", got)
+	}
+
+	if got := readCell(t, f, "Ngày 22-11", "G12"); got != "40000" || isText(cellKind(t, f, "Ngày 22-11", "G12")) {
+		t.Errorf("first order's list price = %q, want numeric 40000", got)
+	}
+
 	if got := readCell(t, f, sheetShiftSummary, "A1"); got != "Second Bite – Báo cáo theo ca từ 22/11/2026 đến 23/11/2026" {
 		t.Errorf("the range's title is %q", got)
 	}

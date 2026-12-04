@@ -36,6 +36,7 @@ import { stored } from "@/lib/stored";
 import { DayRange } from "@/features/admin/day-range";
 import { OrderStatusBadge } from "@/features/admin-orders/order-status";
 import { isoDay, vietnamToday } from "@/features/admin-reports/report-numbers";
+import { formatPrice } from "@/features/offers/format";
 import type {
   ShiftBlockBody,
   ShiftDayBody,
@@ -372,6 +373,7 @@ function OrdersTable({ orders, caption }: { orders: ShiftOrderBody[]; caption: s
           <TableHead>{t("phone")}</TableHead>
           <TableHead>{t("dishes")}</TableHead>
           <TableHead className="text-right">{t("units")}</TableHead>
+          <TableHead className="text-right">{t("originalPrice")}</TableHead>
           <TableHead>{t("orderedAt")}</TableHead>
           <TableHead>{t("window")}</TableHead>
           <TableHead>{t("status")}</TableHead>
@@ -388,6 +390,7 @@ function OrdersTable({ orders, caption }: { orders: ShiftOrderBody[]; caption: s
             <TableCell className="whitespace-nowrap">{o.phone}</TableCell>
             <TableCell>{o.dishes}</TableCell>
             <TableCell className="text-right">{o.units}</TableCell>
+            <TableCell className="text-right">{formatPrice(o.originalVnd)}</TableCell>
             <TableCell className="whitespace-nowrap">{time(o.orderedAt)}</TableCell>
             <TableCell className="whitespace-nowrap">
               {time(o.windowStart)}–{time(o.windowEnd)}

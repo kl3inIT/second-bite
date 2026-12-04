@@ -29,7 +29,7 @@ var (
 		"Ca", "Giờ", "Số gian hàng", "Số suất đăng", "Đã nhận", "Không nhận", "Chờ nhận", "Còn lại không đặt", "Số đơn",
 	}
 	orderHeader = []any{
-		"Mã đơn", "Gian hàng", "Khách hàng", "Số điện thoại", "Món đặt", "SL", "Giờ đặt", "Khung nhận", "Trạng thái",
+		"Mã đơn", "Gian hàng", "Khách hàng", "Số điện thoại", "Món đặt", "SL", "Giá niêm yết (đồng)", "Giờ đặt", "Khung nhận", "Trạng thái",
 	}
 )
 
@@ -38,7 +38,7 @@ var (
 // takes the wider of the two, or a head breaks in the middle of a word.
 var (
 	summaryWidths = []float64{16, 14, 14, 14, 14, 14, 14, 20, 12}
-	orderWidths   = []float64{14, 28, 24, 16, 34, 12, 14, 18, 24}
+	orderWidths   = []float64{14, 28, 24, 16, 34, 12, 20, 14, 18, 24}
 )
 
 // shiftSheet is a sheet with what styles it: the rows of its title, of its
@@ -233,10 +233,10 @@ func summaryRow(name, span string, m ShiftSummary) []any {
 	}
 }
 
-// orderRow is an order's cells: text but the units.
+// orderRow is an order's cells: the units and list price are numeric.
 func orderRow(o ShiftOrder) []any {
 	return []any{
-		fmt.Sprintf("SB-%d", o.Number), o.Store, o.Customer, o.Phone, o.Dishes, o.Units,
+		fmt.Sprintf("SB-%d", o.Number), o.Store, o.Customer, o.Phone, o.Dishes, o.Units, o.OriginalVND,
 		orderedText(o), hoursOf(o.WindowStart, o.WindowEnd), statusWords[o.Status],
 	}
 }

@@ -2346,6 +2346,7 @@
         "customer": "Customer",
         "phone": "Phone",
         "dishes": "Dishes",
+        "originalPrice": "List price",
         "units": "Qty",
         "orderedAt": "Ordered",
         "window": "Pickup window",

@@ -5,7 +5,7 @@ Tracked in Linear as SEC-209. Asked for on 24 November 2026 by the person who ru
 ## 1. What an admin can do
 
 - Open **Báo cáo theo ca** under People in the admin menu, pick a range of days (1 to 31, today and the past) and, if wanted, one store. The page shows **one tab per day** of the range; nothing is scrolled through to reach another day.
-- In a day's tab, from the top: the **day summary** (per shift and for the whole day: stores, portions posted, collected, not collected, awaiting collection and nobody ordered), then **one table per shift** listing every order whose pickup window starts in the shift, with its buyer: number, store, customer, phone, dishes, portions, time ordered, pickup window, status. A shift with no order says it has none.
+- In a day's tab, from the top: the **day summary** (per shift and for the whole day: stores, portions posted, collected, not collected, awaiting collection and nobody ordered), then **one table per shift** listing every order whose pickup window starts in the shift, with its buyer: number, store, customer, phone, dishes, portions, total list price, time ordered, pickup window, status. A shift with no order says it has none.
 - The shifts are three by default: **Ca sáng 06:00–12:00**, **Ca chiều 12:00–18:00**, **Ca tối 18:00–24:00**. A button on each shift opens a form to **rename the shifts and change their hours** (one to six shifts). The choice is kept in the admin's browser and sent with every request; the server keeps nothing about it.
 - **Xuất Excel** downloads the range as a workbook: a sheet **Tổng hợp** and one sheet per day, with the same shifts, tables and numbers as the screen.
 
@@ -22,6 +22,7 @@ Tracked in Linear as SEC-209. Asked for on 24 November 2026 by the person who ru
   - *Portions awaiting collection* (SEC-212): the units of its orders confirmed or ready.
   - *Portions nobody ordered* (SEC-212): offer by offer, its units less those of every order on it that its customer did not cancel, never below zero; so a cancelled order's units count here unless another order took them. Posted is the sum of the four above, but for units a refusal for a customer who did not come put back on sale and another order took, which two orders count. Added on 29 November 2026, after the pilot's team read an export in which 89 posted did not come to 69 collected and 15 not collected.
 - **A buyer is the contact copied on the order** (name and phone); an order whose contact was forgotten shows them empty. Admins already read this on the orders list (SEC-135); the page adds no new reader and no new data.
+- **List price** is the sum of the original unit prices saved at checkout, multiplied by the portion count for each order line. The workbook writes the total as a number in VND.
 - **The workbook is built from the same answer as the screen**, so the two never disagree.
 
 **Not chosen:**
@@ -40,7 +41,7 @@ Tracked in Linear as SEC-209. Asked for on 24 November 2026 by the person who ru
 
 `since` and `until` are `YYYY-MM-DD`; each `shift` is `HH:MM-HH:MM,Name` and the parameter repeats, in order; without any, the three defaults apply. Failures: `REPORT_SHIFT_RANGE_INVALID` (400, new: a range reversed, ending after today or longer than 31 days) and `REPORT_SHIFTS_INVALID` (400, new): a count, a name, an hour, an order or an overlap that breaks section 2.
 
-The answer: for each day, `day`, `summary` (the whole day), and `shifts[]` of `{name, start, end, summary, orders[]}`; `summary` is `{stores, unitsPosted, unitsCollected, unitsNotCollected, unitsOpen, unitsUnordered, orders}`; an order is `{number, store, customer, phone, dishes, units, orderedAt, windowStart, windowEnd, status}`.
+The answer: for each day, `day`, `summary` (the whole day), and `shifts[]` of `{name, start, end, summary, orders[]}`; `summary` is `{stores, unitsPosted, unitsCollected, unitsNotCollected, unitsOpen, unitsUnordered, orders}`; an order is `{number, store, customer, phone, dishes, units, originalVnd, orderedAt, windowStart, windowEnd, status}`.
 
 ## 4. The workbook
 
