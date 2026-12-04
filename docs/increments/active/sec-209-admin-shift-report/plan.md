@@ -14,3 +14,8 @@ Design: [design.md](design.md). Tracked in Linear as SEC-209.
 | 8 | The module specs and test matrix, `ARCHITECTURE.md`, the roadmap | Done, 24 November 2026 |
 | 9 | Proof against the real service, then merge through a pull request and move this increment to `completed/` | To do |
 | 10 | The portions awaiting collection and those nobody ordered, in the contract, the page, the workbook and the generated clients (SEC-212) | Done, 29 November 2026 |
+
+## List price per order
+
+- Sum the saved original prices in the existing shift-order projection and regenerate the OpenAPI contract and clients.
+- Display the total after the portion count on screen and in the workbook. Verify an order with multiple dishes and portions in Go and check the new column in the existing Playwright test.

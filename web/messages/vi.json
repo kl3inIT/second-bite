@@ -2346,6 +2346,7 @@
         "customer": "Khách hàng",
         "phone": "Số điện thoại",
         "dishes": "Món đặt",
+        "originalPrice": "Giá niêm yết",
         "units": "SL",
         "orderedAt": "Giờ đặt",
         "window": "Khung nhận",

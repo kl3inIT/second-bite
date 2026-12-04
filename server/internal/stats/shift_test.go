@@ -91,7 +91,7 @@ func shiftOrder(number int64, store uuid.UUID, hour, minute int, status order.St
 
 	lines := make([]order.Line, len(units))
 	for i, u := range units {
-		lines[i] = order.Line{Name: "Món", Units: u}
+		lines[i] = order.Line{Name: "Món", Units: u, OriginalPriceVND: int64(i+1) * 20_000}
 	}
 
 	return order.Order{
@@ -215,6 +215,10 @@ func TestBuildShiftReportOrders(t *testing.T) {
 
 	if got := afternoon[0].Dishes; got != "Món, Món ×2" {
 		t.Errorf("dishes written %q, want a ×2 on a line of two portions", got)
+	}
+
+	if got := shiftReportOf(r).Body.Days[0].Shifts[1].Orders[0].OriginalVND; got != 100_000 {
+		t.Errorf("list price = %d, want 100000 for one 20000 portion and two 40000 portions", got)
 	}
 
 	if len(r.Days[1].Shifts[0].Orders) != 0 || r.Days[1].Summary != (ShiftSummary{}) {

@@ -61,6 +61,8 @@ test.describe("the admin's report by shift", () => {
     await expect(morning).toContainText("Nguyễn Văn An");
     await expect(morning).toContainText("0912345678");
     await expect(morning).toContainText("Bánh mì ×2");
+    await expect(morning.getByRole("columnheader", { name: "Giá niêm yết" })).toBeVisible();
+    await expect(morning.getByRole("cell", { name: "40.000đ", exact: true })).toBeVisible();
     await expect(morning).toContainText("07:00");
     await expect(morning).toContainText("Đã nhận");
 

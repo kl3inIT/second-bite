@@ -20,6 +20,9 @@ abstract class ShiftOrderBody with _$ShiftOrderBody {
     required int number,
     required DateTime orderedAt,
 
+    /// Total in VND at the original prices saved on the order, including quantities
+    required int originalVnd,
+
     /// The phone copied on the order; empty once forgotten
     required String phone,
     required ShiftOrderBodyStatus status,

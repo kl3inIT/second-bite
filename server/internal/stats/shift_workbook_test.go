@@ -126,6 +126,13 @@ func checkShiftDaySheet(t *testing.T, f *excelize.File) {
 
 	checkShiftColumns(t, f, sheet)
 
+	if got := readCell(t, f, sheet, "G11"); got != "Giá niêm yết (đồng)" {
+		t.Errorf("order column heading = %q, want Giá niêm yết (đồng)", got)
+	}
+	if got := readCell(t, f, sheet, "G12"); got != "40000" || isText(cellKind(t, f, sheet, "G12")) {
+		t.Errorf("first order's list price = %q, want numeric 40000", got)
+	}
+
 	if _, ok := findCell(t, f, sheet, noOrdersInShift); !ok {
 		t.Error("the night, with no order, does not say so")
 	}

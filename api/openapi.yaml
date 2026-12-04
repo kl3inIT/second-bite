@@ -3606,6 +3606,10 @@ components:
         orderedAt:
           format: date-time
           type: string
+        originalVnd:
+          description: Total in VND at the original prices saved on the order, including quantities
+          format: int64
+          type: integer
         phone:
           description: The phone copied on the order; empty once forgotten
           type: string
@@ -3636,6 +3640,7 @@ components:
         - phone
         - dishes
         - units
+        - originalVnd
         - orderedAt
         - windowStart
         - windowEnd

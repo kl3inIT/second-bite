@@ -38,6 +38,7 @@ type shiftOrderBody struct {
 	Phone       string       `json:"phone"       doc:"The phone copied on the order; empty once forgotten"`
 	Dishes      string       `json:"dishes"      doc:"The dishes, each with its portions when more than one"`
 	Units       int          `json:"units"`
+	OriginalVND int64        `json:"originalVnd" doc:"Total in VND at the original prices saved on the order, including quantities"`
 	OrderedAt   time.Time    `json:"orderedAt"`
 	WindowStart time.Time    `json:"windowStart"`
 	WindowEnd   time.Time    `json:"windowEnd"`
@@ -155,7 +156,7 @@ func shiftReportOf(r ShiftReport) *shiftReportOutput {
 			for k, o := range b.Orders {
 				block.Orders[k] = shiftOrderBody{
 					Number: o.Number, Store: o.Store, Customer: o.Customer, Phone: o.Phone, Dishes: o.Dishes, Units: o.Units,
-					OrderedAt: o.OrderedAt, WindowStart: o.WindowStart, WindowEnd: o.WindowEnd, Status: o.Status,
+					OriginalVND: o.OriginalVND, OrderedAt: o.OrderedAt, WindowStart: o.WindowStart, WindowEnd: o.WindowEnd, Status: o.Status,
 				}
 			}
 

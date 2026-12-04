@@ -1906,6 +1906,10 @@ export type ShiftOrderBody = {
     number: number;
     orderedAt: string;
     /**
+     * Total in VND at the original prices saved on the order, including quantities
+     */
+    originalVnd: number;
+    /**
      * The phone copied on the order; empty once forgotten
      */
     phone: string;

@@ -140,6 +140,7 @@ type ShiftOrder struct {
 	Store, Customer, Phone string
 	Dishes                 string
 	Units                  int
+	OriginalVND            int64
 	OrderedAt              time.Time
 	WindowStart, WindowEnd time.Time
 	Status                 order.Status
@@ -406,10 +407,11 @@ func compareShiftOrders(a, b ShiftOrder) int {
 	return cmp.Or(a.WindowStart.Compare(b.WindowStart), cmp.Compare(a.Number, b.Number))
 }
 
-// shiftOrderOf is o as a shift lists it: its dishes in words, its units added.
+// shiftOrderOf lists the dishes and totals the portions and their original prices.
 func shiftOrderOf(o order.Order) ShiftOrder {
 	dishes := make([]string, len(o.Lines))
 	units := 0
+	var originalVND int64
 
 	for i, l := range o.Lines {
 		dishes[i] = l.Name
@@ -418,11 +420,12 @@ func shiftOrderOf(o order.Order) ShiftOrder {
 		}
 
 		units += l.Units
+		originalVND += l.OriginalPriceVND * int64(l.Units)
 	}
 
 	return ShiftOrder{
 		Number: o.Number, Store: o.SellerName, Customer: o.Contact.Name, Phone: o.Contact.Phone,
-		Dishes: strings.Join(dishes, ", "), Units: units, OrderedAt: o.CreatedAt,
+		Dishes: strings.Join(dishes, ", "), Units: units, OriginalVND: originalVND, OrderedAt: o.CreatedAt,
 		WindowStart: o.WindowStart, WindowEnd: o.WindowEnd, Status: o.Status, sellerID: o.SellerID,
 	}
 }
