@@ -2,6 +2,7 @@ import {
   createLoader,
   createParser,
   createSerializer,
+  parseAsIsoDate,
   parseAsString,
   parseAsStringLiteral,
 } from "nuqs/server";
@@ -51,6 +52,9 @@ export const homeSearchParams = {
 export const reviewSearchParams = {
   filter: parseAsStringLiteral(reviewFilters).withDefault("all"),
 };
+
+export const historySearchParams = { from: parseAsIsoDate, to: parseAsIsoDate };
+export const loadHistorySearchParams = createLoader(historySearchParams);
 
 export const loadOrderSearchParams = createLoader(orderSearchParams);
 export const loadPostSearchParams = createLoader(postSearchParams);

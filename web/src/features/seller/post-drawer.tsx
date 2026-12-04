@@ -3,7 +3,7 @@
 import { revalidateLogic } from "@tanstack/react-form";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { z } from "zod";
 
 import { InfoTip } from "@/components/info-tip";
@@ -11,6 +11,7 @@ import { refuse, useAppForm } from "@/components/form/app-form";
 import { useFieldValidity } from "@/components/form/form-context";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Separator } from "@/components/ui/separator";
@@ -132,6 +133,8 @@ function PostDrawerBody({
   );
   const [minutes, setMinutes] = useState(edit?.minutes ?? 60);
   const [windowChanged, setWindowChanged] = useState(false);
+  const [windowConfirmed, setWindowConfirmed] = useState(false);
+  const confirmationId = useId();
   // A window found over or too long when the post was sent: said under the window until it is chosen again.
   const [windowRefused, setWindowRefused] = useState(false);
 
@@ -231,6 +234,7 @@ function PostDrawerBody({
   }
 
   async function send(value: Values) {
+    if (!edit && !windowConfirmed) return;
     const at = currentTime();
     const finalWindow = window;
     // A change that leaves the hours as they were does not send them, so a post made on another day is not moved to today.
@@ -607,15 +611,28 @@ function PostDrawerBody({
                 onStart={(next) => {
                   setStart(next);
                   setMinutes(60);
+                  setWindowConfirmed(false);
                   setWindowChanged(true);
                   setWindowRefused(false);
                 }}
                 onMinutes={(next) => {
                   setMinutes(next);
+                  setWindowConfirmed(false);
                   setWindowChanged(true);
                   setWindowRefused(false);
                 }}
               />
+              {!edit && (
+                <FieldLabel htmlFor={confirmationId} className="min-h-11">
+                  <Checkbox
+                    id={confirmationId}
+                    checked={windowConfirmed}
+                    disabled={over}
+                    onCheckedChange={setWindowConfirmed}
+                  />
+                  {t("confirmWindow")}
+                </FieldLabel>
+              )}
               {over && <FieldError>{t("windowOver")}</FieldError>}
               {windowRefused && <FieldError className="-mt-2">{t("windowOver")}</FieldError>}
               {edit && ordered > 0 && (
@@ -676,7 +693,9 @@ function PostDrawerBody({
                     {edit && !locked ? t("withdraw") : t("back")}
                   </Button>
                   <form.AppForm>
-                    <form.SubmitButton size="lg">{edit ? t("save") : t("post")}</form.SubmitButton>
+                    <form.SubmitButton size="lg" disabled={!edit && (!windowConfirmed || over)}>
+                      {edit ? t("save") : t("post")}
+                    </form.SubmitButton>
                   </form.AppForm>
                 </>
               )}

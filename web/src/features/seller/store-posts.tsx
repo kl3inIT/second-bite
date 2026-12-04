@@ -92,6 +92,12 @@ export async function StorePosts({
         }
       />
 
+      <Link
+        href={`/stores/${sellerId}/offers/history`}
+        className={buttonVariants({ variant: "outline", className: "self-start" })}
+      >
+        {t("history")}
+      </Link>
       <DayFilter
         pathname={`/stores/${sellerId}/offers`}
         list="posts"

@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { expectNoSeriousA11yViolations } from "./axe";
@@ -396,11 +398,23 @@ test.describe("posting a dish on the web", () => {
     await drawer.getByRole("button", { name: "30%", exact: true }).click();
     await expect(drawer.getByLabel("Giá bán (đồng)")).toHaveText("66.500đ");
     await expectNoSeriousA11yViolations(page);
-    await drawer.getByRole("button", { name: "Đăng", exact: true }).click();
+    const publish = drawer.getByRole("button", { name: "Đăng", exact: true });
+    const confirm = drawer.getByRole("checkbox", { name: "Xác nhận khung giờ nhận hàng" });
+    await expect(publish).toBeDisabled();
+    await confirm.check();
+    await expect(publish).toBeEnabled();
+    await drawer.getByRole("group", { name: "Kết thúc" }).getByRole("button").nth(1).click();
+    await expect(confirm).not.toBeChecked();
+    await expect(publish).toBeDisabled();
+    await confirm.check();
+    await publish.click();
     await expect(page.getByText("Đã đăng 3 suất. Khách đặt được ngay.")).toBeVisible({
       timeout: 15_000,
     });
     await expect(page.getByRole("link", { name: "Đang bán · 2" })).toBeVisible();
+    await page.getByRole("link", { name: "Lịch sử đăng và bán món" }).click();
+    await expect(page.getByRole("table", { name: "Món đã đăng" })).toContainText("66.500đ");
+    await expectNoSeriousA11yViolations(page);
   });
 
   test("posts a dish given away free, at 0đ with its original price, and lists it as Miễn phí", async ({
@@ -431,6 +445,7 @@ test.describe("posting a dish on the web", () => {
         request.method() === "POST" &&
         new URL(request.url()).pathname.endsWith(`/sellers/${store}/offers`),
     );
+    await drawer.getByRole("checkbox", { name: "Xác nhận khung giờ nhận hàng" }).check();
     await drawer.getByRole("button", { name: "Đăng", exact: true }).click();
     const body = (await sent).postDataJSON() as { originalPriceVnd: number; priceVnd: number };
     expect(body.priceVnd).toBe(0);
@@ -480,6 +495,7 @@ test.describe("posting a dish on the web", () => {
     await expect(drawer.getByLabel("Giá bán (đồng)")).toHaveText("Miễn phí");
 
     const sent = postedBody(page, store);
+    await drawer.getByRole("checkbox", { name: "Xác nhận khung giờ nhận hàng" }).check();
     await drawer.getByRole("button", { name: "Đăng", exact: true }).click();
     const body = await sent;
     expect(body.priceVnd).toBe(0);
@@ -489,10 +505,39 @@ test.describe("posting a dish on the web", () => {
     });
   });
 
+  test("exports collected dishes for the chosen day without customer details", async ({
+    page,
+  }, testInfo) => {
+    const store = await sampleStore(page, "sellerhistory", testInfo, "Tiệm có đơn");
+    const history = `/vi/stores/${store}/offers/history`;
+    const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(
+      new Date(),
+    );
+    await page.goto(`${history}?from=${day}&to=${day}`);
+
+    const sales = page.getByRole("table", { name: "Món đã giao" });
+    await expect(sales.getByRole("row")).toHaveCount(2);
+    await expect(sales.getByRole("cell", { name: "Túi bánh mì và croissant" })).toBeVisible();
+    await expect(sales.getByRole("cell", { name: "57.000đ" })).toBeVisible();
+    const pending = page.waitForEvent("download");
+    await (await hydrated(page.getByRole("button", { name: "Xuất CSV" }))).click();
+    const download = await pending;
+    expect(download.suggestedFilename()).toBe(`second-bite-history-${day}-${day}.csv`);
+    const csv = await readFile(await download.path(), "utf8");
+    expect(csv).toContain('"Túi bánh mì và croissant",1,"túi",114000,57000');
+    expect(csv).not.toContain("Khách hàng");
+    await expectNoSeriousA11yViolations(page);
+
+    await page.goto(`${history}?from=2026-01-01&to=2026-01-02`);
+    await expect(sales).toHaveCount(0);
+    await expect(page.getByText("Không có dữ liệu trong khoảng này.")).toHaveCount(2);
+  });
+
   test("posts a closed free post again as Miễn phí", async ({ page }, testInfo) => {
     const store = await sampleStore(page, "freeagain", testInfo);
     const drawer = await earlierDishDrawer(page, store);
     await drawer.getByRole("button", { name: "Miễn phí", exact: true }).click();
+    await drawer.getByRole("checkbox", { name: "Xác nhận khung giờ nhận hàng" }).check();
     await drawer.getByRole("button", { name: "Đăng", exact: true }).click();
     await expect(page.getByText("Đã đăng 3 suất. Khách đặt được ngay.")).toBeVisible({
       timeout: 15_000,
@@ -525,6 +570,7 @@ test.describe("posting a dish on the web", () => {
       .first()
       .click();
     const sent = postedBody(page, store);
+    await again.getByRole("checkbox", { name: "Xác nhận khung giờ nhận hàng" }).check();
     await again.getByRole("button", { name: "Đăng", exact: true }).click();
     const body = await sent;
     expect(body.priceVnd).toBe(0);
@@ -748,6 +794,7 @@ test.describe("posting a dish on the web", () => {
         request.method() === "POST" &&
         new URL(request.url()).pathname.endsWith(`/sellers/${store}/offers`),
     );
+    await drawer.getByRole("checkbox", { name: "Xác nhận khung giờ nhận hàng" }).check();
     await drawer.getByRole("button", { name: "Đăng", exact: true }).click();
     const body = (await sent).postDataJSON() as {
       originalPriceVnd: number;
@@ -809,6 +856,7 @@ test.describe("posting a dish on the web", () => {
       /\d\d:\d\d–\d\d:\d\d/,
     );
     await expectNoSeriousA11yViolations(page);
+    await drawer.getByRole("checkbox", { name: "Xác nhận khung giờ nhận hàng" }).check();
     await drawer.getByRole("button", { name: "Đăng", exact: true }).click();
     await expect(page.getByText("Đã đăng 6 suất. Khách đặt được ngay.")).toBeVisible({
       timeout: 15_000,
@@ -845,6 +893,7 @@ test.describe("posting a dish on the web", () => {
     await page.keyboard.press("Escape");
 
     await cap.fill("0");
+    await drawer.getByRole("checkbox", { name: "Xác nhận khung giờ nhận hàng" }).check();
     await drawer.getByRole("button", { name: "Đăng", exact: true }).click();
     await expect(drawer.getByText("Nhập số từ 1 đến 999, hoặc để trống.")).toBeVisible();
     await cap.fill("3");
@@ -869,6 +918,7 @@ test.describe("posting a dish on the web", () => {
       .getByRole("button")
       .first()
       .click();
+    await drawer.getByRole("checkbox", { name: "Xác nhận khung giờ nhận hàng" }).check();
     await drawer.getByRole("button", { name: "Đăng", exact: true }).click();
     await expect(page.getByText(/Đã đăng \d suất\. Khách đặt được ngay\./)).toBeVisible();
   });
@@ -1173,6 +1223,7 @@ test.describe("the catalog on the web", () => {
       .getByRole("button")
       .first()
       .click();
+    await drawer.getByRole("checkbox", { name: "Xác nhận khung giờ nhận hàng" }).check();
     await drawer.getByRole("button", { name: "Đăng", exact: true }).click();
     await expect(page.getByText("Đã đăng 3 suất. Khách đặt được ngay.")).toBeVisible({
       timeout: 15_000,

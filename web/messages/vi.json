@@ -950,7 +950,25 @@
       "deleted": "Liên hệ quản trị viên để biết thêm."
     }
   },
+  "StoreHistory": {
+    "title": "Lịch sử đăng và bán món",
+    "range": "Khoảng ngày",
+    "today": "Hôm nay",
+    "rangeInvalid": "Chọn một ngày hoặc khoảng tối đa 31 ngày, đến hôm nay.",
+    "posts": "Món đã đăng",
+    "sales": "Món đã giao",
+    "time": "Ngày giờ",
+    "dish": "Món",
+    "units": "Số lượng",
+    "unit": "Đơn vị",
+    "originalPrice": "Giá niêm yết (đ)",
+    "price": "Giá bán (đ)",
+    "empty": "Không có dữ liệu trong khoảng này.",
+    "section": "Loại",
+    "download": "Xuất CSV"
+  },
   "StorePosts": {
+    "history": "Lịch sử đăng và bán món",
     "title": "Bài đăng",
     "post": "Đăng món",
     "today": "Hôm nay",
@@ -1196,6 +1214,7 @@
     "priceUnavailable": "Chưa có giá bán",
     "apply": "Áp dụng",
     "pickupTitle": "Thời gian nhận hàng",
+    "confirmWindow": "Xác nhận khung giờ nhận hàng",
     "startLabel": "Bắt đầu",
     "endLabel": "Kết thúc",
     "customStart": "Giờ bắt đầu",

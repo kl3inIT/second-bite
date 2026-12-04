@@ -41,11 +41,13 @@ export const getStore = cache(async (sellerId: string): Promise<SellerBody> => {
   return data;
 });
 
-/** A store's posts in every status, the newest first (at most 100, which the pilot's stores do not reach in a day). */
-export const getStoreOffers = cache(async (sellerId: string): Promise<OfferBody[]> => {
+export const storeOfferPageSize = 100;
+
+/** A page of a store's posts in every status, the newest first. */
+export const getStoreOffers = cache(async (sellerId: string, offset = 0): Promise<OfferBody[]> => {
   const { data } = await listSellerOffers({
     path: { sellerId },
-    query: { limit: 100 },
+    query: { limit: storeOfferPageSize, offset },
     headers: await sessionHeaders(),
   });
   return data.offers ?? [];

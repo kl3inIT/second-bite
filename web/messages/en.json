@@ -950,7 +950,25 @@
       "deleted": "Contact an admin to learn more."
     }
   },
+  "StoreHistory": {
+    "title": "Posting and sales history",
+    "range": "Date range",
+    "today": "Today",
+    "rangeInvalid": "Choose a day or a range of up to 31 days ending today or earlier.",
+    "posts": "Posted dishes",
+    "sales": "Collected dishes",
+    "time": "Date and time",
+    "dish": "Dish",
+    "units": "Quantity",
+    "unit": "Unit",
+    "originalPrice": "List price (VND)",
+    "price": "Sale price (VND)",
+    "empty": "There are no records in this date range.",
+    "section": "Type",
+    "download": "Export CSV"
+  },
   "StorePosts": {
+    "history": "Posting and sales history",
     "title": "Posts",
     "post": "Post a dish",
     "today": "Today",
@@ -1196,6 +1214,7 @@
     "priceUnavailable": "No sale price yet",
     "apply": "Apply",
     "pickupTitle": "Pickup time",
+    "confirmWindow": "Confirm the pickup window",
     "startLabel": "Start",
     "endLabel": "End",
     "customStart": "Start time",
