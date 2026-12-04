@@ -1,6 +1,6 @@
 import type { OfferBody } from "@/lib/api/generated";
 
-import { shiftDay } from "./store-day";
+import { shiftDay, vietnamDay } from "./store-day";
 
 export const MAX_HISTORY_DAYS = 31;
 
@@ -107,6 +107,27 @@ export function summarizeHistory(
   };
 }
 
+/**
+ * A post's pickup window as a seller reads it: the hours alone when it is collected the day it was posted, with the
+ * pickup day when that is another day, and with both days when it crosses midnight, so a window posted at 23:00 for
+ * the next morning is not read as that evening's.
+ */
+export function historyWindowLabel(
+  row: Pick<PostedHistoryRow, "createdAt" | "windowStart" | "windowEnd">,
+  format: { time: (at: Date) => string; day: (at: Date) => string },
+): string {
+  const start = new Date(row.windowStart);
+  const end = new Date(row.windowEnd);
+  const startDay = vietnamDay.format(start);
+  if (vietnamDay.format(end) !== startDay) {
+    return `${format.day(start)} ${format.time(start)} – ${format.day(end)} ${format.time(end)}`;
+  }
+  const hours = `${format.time(start)}–${format.time(end)}`;
+  return vietnamDay.format(new Date(row.createdAt)) === startDay
+    ? hours
+    : `${format.day(start)} ${hours}`;
+}
+
 /** Neutralizes spreadsheet formula prefixes and quotes every text cell for RFC 4180 CSV. */
 export function csvCell(value: string | number): string {
   if (typeof value === "number") return String(value);
@@ -121,7 +142,7 @@ export type HistoryCsvLabels = {
   collectedStatus: string;
   statusOf: (status: OfferBody["status"]) => string;
   formatDateTime: (iso: string) => string;
-  formatWindow: (start: string, end: string) => string;
+  formatWindow: (row: PostedHistoryRow) => string;
 };
 
 /** Builds a UTF-8 CSV (without BOM) containing both posting history and collected sales without customer PII. */
@@ -133,7 +154,7 @@ export function buildHistoryCsv(
     labels.postsSection,
     "",
     labels.formatDateTime(row.createdAt),
-    labels.formatWindow(row.windowStart, row.windowEnd),
+    labels.formatWindow(row),
     row.name,
     row.units,
     row.unitsSold,

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildHistoryCsv,
   csvCell,
+  historyWindowLabel,
   isValidHistoryRange,
   matchingHistoryPreset,
   presetHistoryRange,
@@ -41,6 +42,49 @@ describe("history date ranges and presets", () => {
     expect(
       matchingHistoryPreset({ since: "2026-12-01", until: "2026-12-03" }, today),
     ).toBeUndefined();
+  });
+});
+
+describe("a post's pickup window in the history", () => {
+  const vietnam = { timeZone: "Asia/Ho_Chi_Minh" } as const;
+  const format = {
+    time: (at: Date) =>
+      new Intl.DateTimeFormat("vi-VN", {
+        ...vietnam,
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23",
+      }).format(at),
+    day: (at: Date) =>
+      new Intl.DateTimeFormat("en-GB", { ...vietnam, day: "2-digit", month: "2-digit" }).format(at),
+  };
+
+  it("shows the hours alone when collected the day it was posted", () => {
+    const row = {
+      createdAt: "2026-12-04T02:00:00Z",
+      windowStart: "2026-12-04T10:00:00Z",
+      windowEnd: "2026-12-04T12:00:00Z",
+    };
+    expect(historyWindowLabel(row, format)).toBe("17:00–19:00");
+  });
+
+  it("names the pickup day when it is not the day the post was made", () => {
+    // Posted at 23:22 on 4 December in Vietnam, collected from midnight on the 5th.
+    const row = {
+      createdAt: "2026-12-04T16:22:00Z",
+      windowStart: "2026-12-04T17:00:00Z",
+      windowEnd: "2026-12-04T18:00:00Z",
+    };
+    expect(historyWindowLabel(row, format)).toBe("05/12 00:00–01:00");
+  });
+
+  it("names both days when the window crosses midnight", () => {
+    const row = {
+      createdAt: "2026-12-04T15:00:00Z",
+      windowStart: "2026-12-04T16:22:00Z",
+      windowEnd: "2026-12-04T17:22:00Z",
+    };
+    expect(historyWindowLabel(row, format)).toBe("04/12 23:22 – 05/12 00:22");
   });
 });
 
