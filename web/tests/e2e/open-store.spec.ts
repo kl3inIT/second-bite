@@ -411,8 +411,11 @@ test.describe("posting a dish on the web", () => {
     await expect(endGroup.getByRole("button").first()).toBeEnabled();
     await endGroup.getByRole("button").nth(1).click();
     await expect(publish).toBeEnabled();
-    // Changing the start time clears the end time until chosen again.
+    // Changing the start time clears the end time until chosen again. The post then starts now, so it is listed
+    // today even when the next suggested start is after midnight.
     await startGroup.getByRole("button").nth(1).click();
+    await expect(publish).toBeDisabled();
+    await startGroup.getByRole("button").first().click();
     await expect(publish).toBeDisabled();
     await endGroup.getByRole("button").first().click();
     await expect(publish).toBeEnabled();

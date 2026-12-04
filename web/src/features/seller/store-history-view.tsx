@@ -22,9 +22,9 @@ import { usePrice } from "@/features/offers/use-price";
 import type { OfferBody } from "@/lib/api/generated";
 
 import { historySearchParams } from "./search-params";
-import { vietnamDay } from "./store-day";
 import {
   buildHistoryCsv,
+  historyWindowLabel,
   historyPresets,
   matchingHistoryPreset,
   presetHistoryRange,
@@ -71,14 +71,11 @@ export function StoreHistoryView({
     return `${format.dateTime(date, "day")} ${format.dateTime(date, "time")}`;
   };
 
-  const windowOf = (startIso: string, endIso: string) => {
-    const start = new Date(startIso);
-    const end = new Date(endIso);
-    const span = `${format.dateTime(start, "time")}–${format.dateTime(end, "time")}`;
-    return vietnamDay.format(start) === vietnamDay.format(end)
-      ? span
-      : `${format.dateTime(start, "dayMonth")} ${span} ${format.dateTime(end, "dayMonth")}`;
-  };
+  const windowOf = (row: PostedHistoryRow) =>
+    historyWindowLabel(row, {
+      time: (at) => format.dateTime(at, "time"),
+      day: (at) => format.dateTime(at, "dayMonth"),
+    });
 
   function download() {
     if (!report) return;
@@ -246,7 +243,7 @@ function PostsHistoryPanel({
 }: {
   rows: readonly PostedHistoryRow[];
   timeOf: (at: string) => string;
-  windowOf: (start: string, end: string) => string;
+  windowOf: (row: PostedHistoryRow) => string;
   price: (amount: number) => string;
 }) {
   const t = useTranslations("StoreHistory");
@@ -281,9 +278,7 @@ function PostsHistoryPanel({
                 <TableCell>
                   <span className="text-body-sm-strong">{row.name}</span>
                 </TableCell>
-                <TableCell className="whitespace-nowrap">
-                  {windowOf(row.windowStart, row.windowEnd)}
-                </TableCell>
+                <TableCell className="whitespace-nowrap">{windowOf(row)}</TableCell>
                 <TableCell className="text-right">{format.number(row.units)}</TableCell>
                 <TableCell className="text-right">{format.number(row.unitsSold)}</TableCell>
                 <TableCell className="text-right">{format.number(row.unitsLeft)}</TableCell>
