@@ -872,6 +872,7 @@
     "mine": "My stores",
     "create": "Open another store",
     "feedback": "Feedback for Second Bite",
+    "history": "History & reports",
     "staff": "Staff"
   },
   "ScanOrder": {
@@ -952,17 +953,57 @@
   },
   "StoreHistory": {
     "title": "Posting and sales history",
+    "backToPosts": "Back to posts",
     "range": "Date range",
     "today": "Today",
+    "presets": {
+      "label": "Quick date ranges",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "week": "7 days",
+      "month": "30 days"
+    },
+    "rangeInvalidTitle": "Invalid date range",
     "rangeInvalid": "Choose a day or a range of up to 31 days ending today or earlier.",
+    "summary": {
+      "label": "Summary for selected range",
+      "posted": "Units posted",
+      "postedNote": "{count, plural, one {# post} other {# posts}}",
+      "sold": "Units sold",
+      "soldNote": "{count, plural, one {# collected order} other {# collected orders}}",
+      "revenue": "Revenue",
+      "revenueNote": "From collected orders",
+      "listValue": "Total list value",
+      "listValueNote": "List value of sold units"
+    },
+    "tabs": {
+      "label": "History sections",
+      "all": "All",
+      "posts": "Posted dishes ({count})",
+      "sales": "Collected dishes ({count})"
+    },
     "posts": "Posted dishes",
     "sales": "Collected dishes",
+    "orderCode": "Order code",
     "time": "Date and time",
+    "window": "Pickup window",
     "dish": "Dish",
     "units": "Quantity",
+    "unitsSold": "Sold",
+    "unitsLeft": "Remaining",
     "unit": "Unit",
     "originalPrice": "List price (VND)",
     "price": "Sale price (VND)",
+    "originalTotal": "Total list price (VND)",
+    "total": "Total (VND)",
+    "status": "Status",
+    "collectedStatus": "Collected",
+    "offerStatus": {
+      "on_sale": "On sale",
+      "sold_out": "Sold out",
+      "closed": "Closed",
+      "withdrawn": "Withdrawn"
+    },
     "empty": "There are no records in this date range.",
     "section": "Type",
     "download": "Export CSV"
@@ -1214,9 +1255,18 @@
     "priceUnavailable": "No sale price yet",
     "apply": "Apply",
     "pickupTitle": "Pickup time",
-    "confirmWindow": "Confirm the pickup window",
+    "pickupUnset": "Not set",
+    "pickupRequired": "Choose both a start and end time before posting.",
+    "pickupEndRequired": "Starts {from} on {date}. Choose an end time to finish.",
+    "pickupDate": "Pickup date: {date}.",
     "startLabel": "Start",
     "endLabel": "End",
+    "endDuration": {
+      "60": "+1h",
+      "90": "+1.5h",
+      "120": "+2h",
+      "180": "+3h"
+    },
     "customStart": "Start time",
     "customEnd": "End time",
     "timeRange": "{from}–{until}",

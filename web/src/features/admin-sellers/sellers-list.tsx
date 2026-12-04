@@ -22,7 +22,7 @@ import {
   type DataTableColumns,
   type Sorted,
 } from "@/features/admin/data-table";
-import { DayRange } from "@/features/admin/day-range";
+import { DayRange } from "@/components/day-range";
 import { ListFooter } from "@/features/admin/list-footer";
 import { Link } from "@/i18n/navigation";
 import type { AdminSellerBody, StatusCountsBody, StatusDayBody } from "@/lib/api/generated";

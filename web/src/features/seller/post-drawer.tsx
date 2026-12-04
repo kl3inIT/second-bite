@@ -3,7 +3,7 @@
 import { revalidateLogic } from "@tanstack/react-form";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 
 import { InfoTip } from "@/components/info-tip";
@@ -11,7 +11,6 @@ import { refuse, useAppForm } from "@/components/form/app-form";
 import { useFieldValidity } from "@/components/form/form-context";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Separator } from "@/components/ui/separator";
@@ -37,7 +36,6 @@ import {
   priceProblem,
   suggestedPrice,
   windowIsOver,
-  windowOf,
 } from "./post-draft";
 import { WindowChoices } from "./post-window";
 import { useRemountKey } from "./remount-key";
@@ -128,19 +126,18 @@ function PostDrawerBody({
     catalog.length > 0 ? "catalog" : dishes.length > 0 ? "earlier" : "oneoff",
   );
   const [chosen, setChosen] = useState<Dish | undefined>(base);
-  const [start, setStart] = useState(() =>
-    edit ? new Date(edit.windowStart) : windowOf({ kind: "now" }, 60, now).start,
-  );
-  const [minutes, setMinutes] = useState(edit?.minutes ?? 60);
+  // A new or repeated post starts with no pickup window selected so the seller must actively set both start
+  // and end times before publishing. Editing a live post keeps its existing pickup window.
+  const [start, setStart] = useState<Date | null>(() => (edit ? new Date(edit.windowStart) : null));
+  const [minutes, setMinutes] = useState<number | null>(edit?.minutes ?? null);
   const [windowChanged, setWindowChanged] = useState(false);
-  const [windowConfirmed, setWindowConfirmed] = useState(false);
-  const confirmationId = useId();
   // A window found over or too long when the post was sent: said under the window until it is chosen again.
   const [windowRefused, setWindowRefused] = useState(false);
 
   const listed = source === "catalog" ? catalog : dishes;
-  const window = { start, end: new Date(start.getTime() + minutes * 60_000) };
-  const over = windowIsOver(window, now);
+  const window =
+    start && minutes !== null ? { start, end: new Date(start.getTime() + minutes * 60_000) } : null;
+  const over = window ? windowIsOver(window, now) : false;
 
   // A post changed keeps its price; one posted again keeps it only when it gave the food away, at 0đ and 100%
   // off, so a free meal is not posted again at a price.
@@ -234,7 +231,7 @@ function PostDrawerBody({
   }
 
   async function send(value: Values) {
-    if (!edit && !windowConfirmed) return;
+    if (!window || minutes === null) return;
     const at = currentTime();
     const finalWindow = window;
     // A change that leaves the hours as they were does not send them, so a post made on another day is not moved to today.
@@ -610,29 +607,16 @@ function PostDrawerBody({
                 minutes={minutes}
                 onStart={(next) => {
                   setStart(next);
-                  setMinutes(60);
-                  setWindowConfirmed(false);
+                  setMinutes(edit ? 60 : null);
                   setWindowChanged(true);
                   setWindowRefused(false);
                 }}
                 onMinutes={(next) => {
                   setMinutes(next);
-                  setWindowConfirmed(false);
                   setWindowChanged(true);
                   setWindowRefused(false);
                 }}
               />
-              {!edit && (
-                <FieldLabel htmlFor={confirmationId} className="min-h-11">
-                  <Checkbox
-                    id={confirmationId}
-                    checked={windowConfirmed}
-                    disabled={over}
-                    onCheckedChange={setWindowConfirmed}
-                  />
-                  {t("confirmWindow")}
-                </FieldLabel>
-              )}
               {over && <FieldError>{t("windowOver")}</FieldError>}
               {windowRefused && <FieldError className="-mt-2">{t("windowOver")}</FieldError>}
               {edit && ordered > 0 && (
@@ -693,7 +677,7 @@ function PostDrawerBody({
                     {edit && !locked ? t("withdraw") : t("back")}
                   </Button>
                   <form.AppForm>
-                    <form.SubmitButton size="lg" disabled={!edit && (!windowConfirmed || over)}>
+                    <form.SubmitButton size="lg" disabled={!edit && (!window || over)}>
                       {edit ? t("save") : t("post")}
                     </form.SubmitButton>
                   </form.AppForm>
