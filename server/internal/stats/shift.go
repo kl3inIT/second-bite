@@ -411,6 +411,7 @@ func compareShiftOrders(a, b ShiftOrder) int {
 func shiftOrderOf(o order.Order) ShiftOrder {
 	dishes := make([]string, len(o.Lines))
 	units := 0
+
 	var originalVND int64
 
 	for i, l := range o.Lines {
