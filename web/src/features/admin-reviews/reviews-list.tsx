@@ -17,7 +17,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { DataTable, type DataTableColumns } from "@/features/admin/data-table";
-import { DayRange } from "@/features/admin/day-range";
+import { DayRange } from "@/components/day-range";
 import { ListFooter } from "@/features/admin/list-footer";
 import { SearchBox } from "@/features/admin/search-box";
 import { StoreThumb } from "@/features/admin-sellers/seller-parts";

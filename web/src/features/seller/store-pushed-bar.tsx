@@ -14,6 +14,7 @@ export function StorePushedBar() {
   const location = useTranslations("StoreLocationPage");
   const edit = useTranslations("StoreEditPage");
   const reviews = useTranslations("StoreReviews");
+  const history = useTranslations("StoreHistory");
   const staff = useTranslations("StoreMenu");
   const bar = useTranslations("TopBar");
   const pathname = usePathname();
@@ -24,6 +25,7 @@ export function StorePushedBar() {
   const ofStore = /^\/stores\/[^/]+\/edit$/.test(pathname);
   const ofReviews = /^\/stores\/[^/]+\/reviews$/.test(pathname);
   const ofStaff = /^\/stores\/[^/]+\/staff$/.test(pathname);
+  const ofHistory = /^\/stores\/[^/]+\/offers\/history$/.test(pathname);
   const parent = pathname
     .split("/")
     .slice(0, ofLocation || ofStore || ofReviews || ofStaff ? 3 : 4)
@@ -35,6 +37,7 @@ export function StorePushedBar() {
   if (ofStore) title = edit("title");
   if (ofReviews) title = reviews("title");
   if (ofStaff) title = staff("staff");
+  if (ofHistory) title = history("title");
 
   return (
     <div className="hidden group-has-[[data-pushed]]/store:max-md:block">

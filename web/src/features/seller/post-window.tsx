@@ -20,10 +20,10 @@ import {
 import { clockOf, lengthIsAllowed, minutesUntil, nextStart, startSuggestions } from "./post-draft";
 import { vietnamDay } from "./store-day";
 
-const LENGTHS = [60, 90, 120, 180];
+const LENGTHS = [60, 90, 120, 180] as const;
 type Clock = { hour: number; minute: number };
 
-/** Clock choices fill one row each. A new start always gets a fresh one-hour end. */
+/** Clock choices fill one row each. A new post starts empty so the seller must pick both start and end. */
 export function WindowChoices({
   now,
   start,
@@ -32,8 +32,8 @@ export function WindowChoices({
   onMinutes,
 }: {
   now: Date;
-  start: Date;
-  minutes: number;
+  start: Date | null;
+  minutes: number | null;
   onStart: (at: Date) => void;
   onMinutes: (minutes: number) => void;
 }) {
@@ -41,33 +41,54 @@ export function WindowChoices({
   const format = useFormatter();
   const endLabel = useId();
   const choices = startSuggestions(now);
-  const customStart = !choices.some((at) => at.getTime() === start.getTime());
-  const end = new Date(start.getTime() + minutes * 60_000);
+  const customStart = start !== null && !choices.some((at) => at.getTime() === start.getTime());
+  const end = start && minutes !== null ? new Date(start.getTime() + minutes * 60_000) : null;
+  const customEnd = minutes !== null && !(LENGTHS as readonly number[]).includes(minutes);
   const time = (at: Date) => format.dateTime(at, "time");
-  const differentDay =
-    vietnamDay.format(start) !== vietnamDay.format(now) ||
-    vietnamDay.format(end) !== vietnamDay.format(start);
+  const spansTwoDays =
+    start !== null && end !== null && vietnamDay.format(end) !== vietnamDay.format(start);
   return (
     <section aria-labelledby="post-pickup" className="flex min-w-0 flex-col gap-3">
       <div className="flex items-center justify-between gap-3">
         <h3 id="post-pickup" className="text-title-lg">
           {t("pickupTitle")}
         </h3>
-        <Badge
-          variant="pickup"
-          render={<output aria-live="polite" />}
-          aria-label={t("pickupTitle")}
-        >
-          {t("timeRange", { from: time(start), until: time(end) })}
-        </Badge>
+        {start && end ? (
+          <Badge
+            variant="pickup"
+            render={<output aria-live="polite" />}
+            aria-label={t("pickupTitle")}
+          >
+            {t("timeRange", { from: time(start), until: time(end) })}
+          </Badge>
+        ) : (
+          <Badge
+            variant="neutral"
+            render={<output aria-live="polite" />}
+            aria-label={t("pickupTitle")}
+          >
+            {t("pickupUnset")}
+          </Badge>
+        )}
       </div>
-      {differentDay && (
+      {start && end ? (
         <p className="text-note text-muted-foreground">
-          {t("pickupDates", {
-            from: format.dateTime(start, "dayMonth"),
-            until: format.dateTime(end, "dayMonth"),
+          {spansTwoDays
+            ? t("pickupDates", {
+                from: format.dateTime(start, "dayMonth"),
+                until: format.dateTime(end, "dayMonth"),
+              })
+            : t("pickupDate", { date: format.dateTime(start, "day") })}
+        </p>
+      ) : start ? (
+        <p className="text-note text-muted-foreground">
+          {t("pickupEndRequired", {
+            date: format.dateTime(start, "day"),
+            from: time(start),
           })}
         </p>
+      ) : (
+        <p className="text-note text-muted-foreground">{t("pickupRequired")}</p>
       )}
       <fieldset className="flex min-w-0 flex-col gap-2">
         <legend className="mb-2 text-title">{t("startLabel")}</legend>
@@ -78,7 +99,7 @@ export function WindowChoices({
               type="button"
               variant="choice"
               size="choice"
-              aria-pressed={at.getTime() === start.getTime()}
+              aria-pressed={start !== null && at.getTime() === start.getTime()}
               onClick={() => onStart(at)}
             >
               {time(at)}
@@ -87,8 +108,8 @@ export function WindowChoices({
           <TimeChoice
             title={t("customStart")}
             selected={customStart}
-            label={customStart ? time(start) : t("other")}
-            value={clockOf(start)}
+            label={customStart && start ? time(start) : t("other")}
+            value={clockOf(start ?? now)}
             onApply={(value) => onStart(nextStart(value.hour, value.minute, now))}
           />
         </div>
@@ -109,19 +130,29 @@ export function WindowChoices({
                 type="button"
                 variant="choice"
                 size="choice"
-                aria-pressed={minutes === length}
+                disabled={start === null}
+                aria-pressed={start !== null && minutes === length}
                 onClick={() => onMinutes(length)}
               >
-                {time(new Date(start.getTime() + length * 60_000))}
+                {start
+                  ? time(new Date(start.getTime() + length * 60_000))
+                  : t(`endDuration.${length}`)}
               </Button>
             ))}
             <TimeChoice
               title={t("customEnd")}
-              selected={!LENGTHS.includes(minutes)}
-              label={!LENGTHS.includes(minutes) ? time(end) : t("other")}
-              value={clockOf(end)}
-              check={(value) => lengthIsAllowed(minutesUntil(start, value.hour, value.minute))}
-              onApply={(value) => onMinutes(minutesUntil(start, value.hour, value.minute))}
+              disabled={start === null}
+              selected={customEnd}
+              label={customEnd && end ? time(end) : t("other")}
+              value={clockOf(end ?? new Date((start ?? now).getTime() + 60 * 60_000))}
+              check={
+                start
+                  ? (value) => lengthIsAllowed(minutesUntil(start, value.hour, value.minute))
+                  : undefined
+              }
+              onApply={(value) => {
+                if (start) onMinutes(minutesUntil(start, value.hour, value.minute));
+              }}
             />
           </div>
         </fieldset>
@@ -133,6 +164,7 @@ export function WindowChoices({
 function TimeChoice({
   title,
   selected,
+  disabled,
   label,
   value,
   check,
@@ -140,6 +172,7 @@ function TimeChoice({
 }: {
   title: string;
   selected: boolean;
+  disabled?: boolean;
   label: string;
   value: Clock;
   check?: (value: Clock) => boolean;
@@ -147,11 +180,12 @@ function TimeChoice({
 }) {
   const [open, setOpen] = useState(false);
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={!disabled && open} onOpenChange={setOpen}>
       <PopoverTrigger
+        disabled={disabled}
         aria-label={`${title}: ${label}`}
         aria-pressed={selected}
-        render={<Button type="button" variant="choice" size="choice" />}
+        render={<Button type="button" variant="choice" size="choice" disabled={disabled} />}
       >
         {label}
         {!selected && <ChevronDown className="size-3" aria-hidden />}

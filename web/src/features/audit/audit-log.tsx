@@ -40,7 +40,7 @@ import {
 } from "@/components/ui/select";
 import { DataTable, type DataTableColumns } from "@/features/admin/data-table";
 import { SearchBox } from "@/features/admin/search-box";
-import { DayRange } from "@/features/admin/day-range";
+import { DayRange } from "@/components/day-range";
 import { ListFooter } from "@/features/admin/list-footer";
 import type { AccountBody, AuditEventBody } from "@/lib/api/generated";
 

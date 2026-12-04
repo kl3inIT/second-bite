@@ -32,7 +32,7 @@ import {
   type DataTableColumns,
   type Sorted,
 } from "@/features/admin/data-table";
-import { DayRange } from "@/features/admin/day-range";
+import { DayRange } from "@/components/day-range";
 import { TimeRange } from "@/features/admin/time-range";
 import { formatPrice } from "@/features/offers/format";
 import { Link } from "@/i18n/navigation";

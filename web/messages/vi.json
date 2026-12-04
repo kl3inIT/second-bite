@@ -872,6 +872,7 @@
     "mine": "Quán của tôi",
     "create": "Tạo thêm quán",
     "feedback": "Góp ý cho Second Bite",
+    "history": "Lịch sử & báo cáo",
     "staff": "Nhân viên"
   },
   "ScanOrder": {
@@ -950,7 +951,65 @@
       "deleted": "Liên hệ quản trị viên để biết thêm."
     }
   },
+  "StoreHistory": {
+    "title": "Lịch sử đăng và bán món",
+    "backToPosts": "Quay lại bài đăng",
+    "range": "Khoảng ngày",
+    "today": "Hôm nay",
+    "presets": {
+      "label": "Chọn nhanh khoảng ngày",
+      "today": "Hôm nay",
+      "yesterday": "Hôm qua",
+      "week": "7 ngày",
+      "month": "30 ngày"
+    },
+    "rangeInvalidTitle": "Khoảng ngày chưa hợp lệ",
+    "rangeInvalid": "Chọn một ngày hoặc khoảng tối đa 31 ngày, đến hôm nay.",
+    "summary": {
+      "label": "Tổng quan khoảng đã chọn",
+      "posted": "Suất đã đăng",
+      "postedNote": "{count} bài đăng",
+      "sold": "Suất đã bán",
+      "soldNote": "{count} đơn đã giao",
+      "revenue": "Doanh thu",
+      "revenueNote": "Từ các đơn đã giao",
+      "listValue": "Tổng giá niêm yết",
+      "listValueNote": "Giá trị món đã bán"
+    },
+    "tabs": {
+      "label": "Chọn bảng lịch sử",
+      "all": "Tất cả",
+      "posts": "Món đã đăng ({count})",
+      "sales": "Món đã giao ({count})"
+    },
+    "posts": "Món đã đăng",
+    "sales": "Món đã giao",
+    "orderCode": "Mã đơn",
+    "time": "Ngày giờ",
+    "window": "Khung nhận",
+    "dish": "Món",
+    "units": "Số lượng",
+    "unitsSold": "Đã bán",
+    "unitsLeft": "Còn lại",
+    "unit": "Đơn vị",
+    "originalPrice": "Giá niêm yết (đ)",
+    "price": "Giá bán (đ)",
+    "originalTotal": "Tổng giá niêm yết (đ)",
+    "total": "Thành tiền (đ)",
+    "status": "Trạng thái",
+    "collectedStatus": "Đã giao",
+    "offerStatus": {
+      "on_sale": "Đang bán",
+      "sold_out": "Đã hết",
+      "closed": "Đã đóng",
+      "withdrawn": "Đã rút"
+    },
+    "empty": "Không có dữ liệu trong khoảng này.",
+    "section": "Loại",
+    "download": "Xuất CSV"
+  },
   "StorePosts": {
+    "history": "Lịch sử đăng và bán món",
     "title": "Bài đăng",
     "post": "Đăng món",
     "today": "Hôm nay",
@@ -1196,8 +1255,18 @@
     "priceUnavailable": "Chưa có giá bán",
     "apply": "Áp dụng",
     "pickupTitle": "Thời gian nhận hàng",
+    "pickupUnset": "Chưa chọn",
+    "pickupRequired": "Bắt buộc chọn giờ bắt đầu và kết thúc trước khi đăng.",
+    "pickupEndRequired": "Bắt đầu {from} ngày {date}. Chọn giờ kết thúc để hoàn tất.",
+    "pickupDate": "Ngày nhận: {date}.",
     "startLabel": "Bắt đầu",
     "endLabel": "Kết thúc",
+    "endDuration": {
+      "60": "+1 giờ",
+      "90": "+1,5 giờ",
+      "120": "+2 giờ",
+      "180": "+3 giờ"
+    },
     "customStart": "Giờ bắt đầu",
     "customEnd": "Giờ kết thúc",
     "timeRange": "{from}–{until}",

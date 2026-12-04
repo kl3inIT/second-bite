@@ -33,7 +33,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { stored } from "@/lib/stored";
-import { DayRange } from "@/features/admin/day-range";
+import { DayRange } from "@/components/day-range";
 import { OrderStatusBadge } from "@/features/admin-orders/order-status";
 import { isoDay, vietnamToday } from "@/features/admin-reports/report-numbers";
 import { formatPrice } from "@/features/offers/format";

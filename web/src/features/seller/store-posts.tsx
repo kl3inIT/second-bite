@@ -1,3 +1,4 @@
+import { HistoryIcon } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 
 import { buttonVariants } from "@/components/ui/button";
@@ -92,6 +93,13 @@ export async function StorePosts({
         }
       />
 
+      <Link
+        href={`/stores/${sellerId}/offers/history`}
+        className={buttonVariants({ variant: "outline", className: "self-start" })}
+      >
+        <HistoryIcon data-icon="inline-start" aria-hidden />
+        {t("history")}
+      </Link>
       <DayFilter
         pathname={`/stores/${sellerId}/offers`}
         list="posts"

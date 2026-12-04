@@ -9,9 +9,17 @@ import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
+const vietnamDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" });
+
+/** Midnight UTC of Vietnam's current calendar day, matching the calendar's `timeZone="UTC"`. */
+function vietnamTodayUtc(): Date {
+  return new Date(`${vietnamDay.format(new Date())}T00:00:00Z`);
+}
+
 /**
- * A range of days in an admin's filter bar (Figma Admin/DateRange): "label: from – to" on a field, a calendar
- * of two months under it, and `anytime` to clear it. Days are whole days, today the last that can be chosen.
+ * A single day or range of days in a filter bar (Figma Admin/DateRange): "label: from – to" (or "label: day"
+ * when one day is chosen) on a field, a calendar under it, and `anytime` to reset it. Days are whole days in
+ * Vietnam's calendar, today the last that can be chosen.
  */
 export function DayRange({
   label,
@@ -28,8 +36,10 @@ export function DayRange({
 }) {
   const format = useFormatter();
   const locale = useLocale();
-  const [today] = useState(() => new Date());
+  const [today] = useState(vietnamTodayUtc);
   const day = (d: Date) => format.dateTime(d, "calendarDay");
+  const end = to ?? from;
+  const sameDay = from !== null && end !== null && from.getTime() === end.getTime();
 
   return (
     <Popover>
@@ -37,7 +47,7 @@ export function DayRange({
         <CalendarIcon data-icon="inline-start" />
         <span className="text-muted-foreground">{label}:</span>
         <span className="text-body-sm-strong">
-          {from ? `${day(from)} – ${day(to ?? from)}` : anytime}
+          {from ? (sameDay ? day(from) : `${day(from)} – ${day(end ?? from)}`) : anytime}
         </span>
       </PopoverTrigger>
       <PopoverContent align="start">
@@ -45,7 +55,7 @@ export function DayRange({
           mode="range"
           locale={locale === "vi" ? vi : enUS}
           timeZone="UTC"
-          selected={from ? { from, to: to ?? from } : undefined}
+          selected={from ? { from, to: end ?? from } : undefined}
           onSelect={(range) => onChange(range?.from ?? null, range?.to ?? range?.from ?? null)}
           disabled={{ after: today }}
         />

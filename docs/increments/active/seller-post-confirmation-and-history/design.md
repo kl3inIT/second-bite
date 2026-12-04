@@ -1,0 +1,5 @@
+# Seller posting confirmation and history
+
+A new, repeated or catalog post on the web starts with no pickup window selected, so the seller must actively choose both the start and end times (with the pickup date shown clearly) before publishing. Changing the start time clears the end time so the seller chooses it again. Editing an existing live post keeps its current pickup window.
+
+A store member opens History from the store menu or the store's posts. They can pick a single day or a date range in Vietnam (via quick presets or the calendar, up to 31 days ending today). Summary cards show units posted, units sold, revenue and total list value. Posting history uses the creation date and shows the pickup window, posted/sold/remaining units, prices and status. Sales history uses the collection date, counts completed collections and shows the order code, unit prices and line totals copied onto each order line without customer contact details. CSV exports all displayed records with numeric VND values and formula-safe text cells.

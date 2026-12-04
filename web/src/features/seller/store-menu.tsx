@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  HistoryIcon,
   MapPinnedIcon,
   MessageSquareTextIcon,
   PencilIcon,
@@ -96,6 +97,10 @@ export function StoreMenu({
               or missing, told to the team by any of them (SEC-82, Figma G1). */}
           <DropdownMenuSeparator />
           <DropdownMenuGroup>
+            <DropdownMenuItem render={<Link href={`/stores/${current.id}/offers/history`} />}>
+              <HistoryIcon aria-hidden />
+              {t("history")}
+            </DropdownMenuItem>
             <DropdownMenuItem render={<Link href={`/stores/${current.id}/staff`} />}>
               <UsersIcon aria-hidden />
               {t("staff")}

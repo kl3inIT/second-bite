@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { expectNoSeriousA11yViolations } from "./axe";
@@ -396,11 +398,32 @@ test.describe("posting a dish on the web", () => {
     await drawer.getByRole("button", { name: "30%", exact: true }).click();
     await expect(drawer.getByLabel("Giá bán (đồng)")).toHaveText("66.500đ");
     await expectNoSeriousA11yViolations(page);
-    await drawer.getByRole("button", { name: "Đăng", exact: true }).click();
+    const publish = drawer.getByRole("button", { name: "Đăng", exact: true });
+    const startGroup = drawer.getByRole("group", { name: "Bắt đầu", exact: true });
+    const endGroup = drawer.getByRole("group", { name: "Kết thúc", exact: true });
+    await expect(drawer.getByRole("status", { name: "Thời gian nhận hàng" })).toHaveText(
+      "Chưa chọn",
+    );
+    await expect(publish).toBeDisabled();
+    await expect(endGroup.getByRole("button").first()).toBeDisabled();
+    await startGroup.getByRole("button").first().click();
+    await expect(publish).toBeDisabled();
+    await expect(endGroup.getByRole("button").first()).toBeEnabled();
+    await endGroup.getByRole("button").nth(1).click();
+    await expect(publish).toBeEnabled();
+    // Changing the start time clears the end time until chosen again.
+    await startGroup.getByRole("button").nth(1).click();
+    await expect(publish).toBeDisabled();
+    await endGroup.getByRole("button").first().click();
+    await expect(publish).toBeEnabled();
+    await publish.click();
     await expect(page.getByText("Đã đăng 3 suất. Khách đặt được ngay.")).toBeVisible({
       timeout: 15_000,
     });
     await expect(page.getByRole("link", { name: "Đang bán · 2" })).toBeVisible();
+    await page.getByRole("link", { name: "Lịch sử đăng và bán món" }).click();
+    await expect(page.getByRole("table", { name: "Món đã đăng" })).toContainText("66.500đ");
+    await expectNoSeriousA11yViolations(page);
   });
 
   test("posts a dish given away free, at 0đ with its original price, and lists it as Miễn phí", async ({
@@ -431,6 +454,16 @@ test.describe("posting a dish on the web", () => {
         request.method() === "POST" &&
         new URL(request.url()).pathname.endsWith(`/sellers/${store}/offers`),
     );
+    await drawer
+      .getByRole("group", { name: "Bắt đầu", exact: true })
+      .getByRole("button")
+      .first()
+      .click();
+    await drawer
+      .getByRole("group", { name: "Kết thúc", exact: true })
+      .getByRole("button")
+      .first()
+      .click();
     await drawer.getByRole("button", { name: "Đăng", exact: true }).click();
     const body = (await sent).postDataJSON() as { originalPriceVnd: number; priceVnd: number };
     expect(body.priceVnd).toBe(0);
@@ -480,6 +513,16 @@ test.describe("posting a dish on the web", () => {
     await expect(drawer.getByLabel("Giá bán (đồng)")).toHaveText("Miễn phí");
 
     const sent = postedBody(page, store);
+    await drawer
+      .getByRole("group", { name: "Bắt đầu", exact: true })
+      .getByRole("button")
+      .first()
+      .click();
+    await drawer
+      .getByRole("group", { name: "Kết thúc", exact: true })
+      .getByRole("button")
+      .first()
+      .click();
     await drawer.getByRole("button", { name: "Đăng", exact: true }).click();
     const body = await sent;
     expect(body.priceVnd).toBe(0);
@@ -489,10 +532,61 @@ test.describe("posting a dish on the web", () => {
     });
   });
 
+  test("exports collected dishes for the chosen day without customer details", async ({
+    page,
+  }, testInfo) => {
+    const store = await sampleStore(page, "sellerhistory", testInfo, "Tiệm có đơn");
+    const history = `/vi/stores/${store}/offers/history`;
+    const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(
+      new Date(),
+    );
+    await page.goto(`${history}?from=${day}&to=${day}`);
+
+    await expect(page.getByRole("button", { name: "Hôm nay", exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    const sales = page.getByRole("table", { name: "Món đã giao" });
+    await expect(sales.getByRole("row")).toHaveCount(2);
+    await expect(sales.getByRole("cell", { name: /^SB-\d+$/ })).toBeVisible();
+    await expect(sales.getByRole("cell", { name: "Túi bánh mì và croissant" })).toBeVisible();
+    await expect(sales.getByRole("cell", { name: "57.000đ" }).first()).toBeVisible();
+    const pending = page.waitForEvent("download");
+    await (await hydrated(page.getByRole("button", { name: "Xuất CSV" }))).click();
+    const download = await pending;
+    expect(download.suggestedFilename()).toBe(`second-bite-history-${day}-${day}.csv`);
+    const csv = await readFile(await download.path(), "utf8");
+    expect(csv).toContain(
+      '"Túi bánh mì và croissant",1,"","","túi",114000,57000,114000,57000,"Đã giao"',
+    );
+    expect(csv).not.toContain("Khách hàng");
+    await expectNoSeriousA11yViolations(page);
+
+    await page.getByRole("button", { name: "7 ngày", exact: true }).click();
+    await expect(page).toHaveURL(/from=\d{4}-\d{2}-\d{2}&to=\d{4}-\d{2}-\d{2}/);
+
+    await page.goto(`${history}?from=2026-01-01&to=2026-01-02`);
+    await expect(sales).toHaveCount(0);
+    await expect(page.getByText("Không có dữ liệu trong khoảng này.")).toHaveCount(2);
+
+    await page.goto(`${history}?from=2026-01-01&to=2026-03-01`);
+    await expect(page.getByRole("alert").filter({ hasText: "tối đa 31 ngày" })).toBeVisible();
+  });
+
   test("posts a closed free post again as Miễn phí", async ({ page }, testInfo) => {
     const store = await sampleStore(page, "freeagain", testInfo);
     const drawer = await earlierDishDrawer(page, store);
     await drawer.getByRole("button", { name: "Miễn phí", exact: true }).click();
+    await drawer
+      .getByRole("group", { name: "Bắt đầu", exact: true })
+      .getByRole("button")
+      .first()
+      .click();
+    await drawer
+      .getByRole("group", { name: "Kết thúc", exact: true })
+      .getByRole("button")
+      .first()
+      .click();
     await drawer.getByRole("button", { name: "Đăng", exact: true }).click();
     await expect(page.getByText("Đã đăng 3 suất. Khách đặt được ngay.")).toBeVisible({
       timeout: 15_000,
@@ -521,6 +615,11 @@ test.describe("posting a dish on the web", () => {
     );
     await again
       .getByRole("group", { name: "Bắt đầu", exact: true })
+      .getByRole("button")
+      .first()
+      .click();
+    await again
+      .getByRole("group", { name: "Kết thúc", exact: true })
       .getByRole("button")
       .first()
       .click();
@@ -567,7 +666,7 @@ test.describe("posting a dish on the web", () => {
         hourCycle: "h23",
       }).format(at);
     expect([vietnamClock(openedAfter), vietnamClock(Date.now())]).toContain(initialStart);
-    await expect(startGroup.getByRole("button").first()).toHaveAttribute("aria-pressed", "true");
+    await expect(startGroup.getByRole("button").first()).toHaveAttribute("aria-pressed", "false");
     await expect(drawer.getByRole("button", { name: /bây giờ/i })).toHaveCount(0);
     for (const [name, count] of [
       ["Giảm giá (%)", 5],
@@ -646,7 +745,7 @@ test.describe("posting a dish on the web", () => {
     await expect(popup.getByRole("button")).toHaveCount(2);
     await pickTime(popup, 8, 30);
     await popup.getByRole("button", { name: "Hủy", exact: true }).click();
-    await expect(startGroup.getByRole("button").first()).toHaveAttribute("aria-pressed", "true");
+    await expect(startGroup.getByRole("button").first()).toHaveAttribute("aria-pressed", "false");
     await startGroup.getByRole("button", { name: /^Giờ bắt đầu:/ }).click();
     const hourWheel = popup.getByRole("spinbutton", { name: "Giờ", exact: true });
     const minuteWheel = popup.getByRole("spinbutton", { name: "Phút", exact: true });
@@ -714,7 +813,8 @@ test.describe("posting a dish on the web", () => {
     ).toBeVisible();
     await pickTime(popup, 10, 40);
     await popup.getByRole("button", { name: "Hủy", exact: true }).click();
-    await expect(endGroup.getByRole("button").first()).toHaveAttribute("aria-pressed", "true");
+    await expect(endGroup.getByRole("button").first()).toHaveAttribute("aria-pressed", "false");
+    await expect(drawer.getByRole("button", { name: "Đăng", exact: true })).toBeDisabled();
     await endGroup.getByRole("button", { name: /^Giờ kết thúc:/ }).click();
     await expect(popup.getByRole("spinbutton", { name: "Giờ", exact: true })).toHaveAttribute(
       "aria-valuenow",
@@ -725,9 +825,10 @@ test.describe("posting a dish on the web", () => {
     await expect(drawer.getByRole("status", { name: "Thời gian nhận hàng" })).toHaveText(
       "08:30–10:40",
     );
-    // A different start resets a custom end, then custom times can be applied again.
+    // A different start clears the end time until chosen again, then custom times can be applied again.
     await startGroup.getByRole("button").first().click();
-    await expect(endGroup.getByRole("button").first()).toHaveAttribute("aria-pressed", "true");
+    await expect(endGroup.getByRole("button").first()).toHaveAttribute("aria-pressed", "false");
+    await expect(drawer.getByRole("button", { name: "Đăng", exact: true })).toBeDisabled();
     await startGroup.getByRole("button", { name: /^Giờ bắt đầu:/ }).click();
     popup = page.getByRole("dialog", { name: "Giờ bắt đầu", exact: true });
     await pickTime(popup, 8, 30);
@@ -801,6 +902,11 @@ test.describe("posting a dish on the web", () => {
     await drawer.getByRole("button", { name: "40%", exact: true }).click();
     await expect(drawer.getByLabel("Giá bán (đồng)")).toHaveText("36.000đ");
     await drawer
+      .getByRole("group", { name: "Bắt đầu", exact: true })
+      .getByRole("button")
+      .first()
+      .click();
+    await drawer
       .getByRole("group", { name: "Kết thúc", exact: true })
       .getByRole("button")
       .nth(1)
@@ -845,6 +951,16 @@ test.describe("posting a dish on the web", () => {
     await page.keyboard.press("Escape");
 
     await cap.fill("0");
+    await drawer
+      .getByRole("group", { name: "Bắt đầu", exact: true })
+      .getByRole("button")
+      .first()
+      .click();
+    await drawer
+      .getByRole("group", { name: "Kết thúc", exact: true })
+      .getByRole("button")
+      .first()
+      .click();
     await drawer.getByRole("button", { name: "Đăng", exact: true }).click();
     await expect(drawer.getByText("Nhập số từ 1 đến 999, hoặc để trống.")).toBeVisible();
     await cap.fill("3");
@@ -866,6 +982,11 @@ test.describe("posting a dish on the web", () => {
     await expectNoSeriousA11yViolations(page);
     await drawer
       .getByRole("group", { name: "Bắt đầu", exact: true })
+      .getByRole("button")
+      .first()
+      .click();
+    await drawer
+      .getByRole("group", { name: "Kết thúc", exact: true })
       .getByRole("button")
       .first()
       .click();
@@ -1170,6 +1291,11 @@ test.describe("the catalog on the web", () => {
     await drawer.getByRole("button", { name: "40%", exact: true }).click();
     await drawer
       .getByRole("group", { name: "Bắt đầu", exact: true })
+      .getByRole("button")
+      .first()
+      .click();
+    await drawer
+      .getByRole("group", { name: "Kết thúc", exact: true })
       .getByRole("button")
       .first()
       .click();
