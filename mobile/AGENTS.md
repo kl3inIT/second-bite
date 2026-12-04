@@ -1,6 +1,6 @@
 # Mobile application
 
-Rules for `mobile/` are in the [mobile guideline](../docs/guidelines/mobile.md); design in [DESIGN.md](../DESIGN.md). Follow the skill of each topic in `.claude/skills/` ([SOURCES.md](../.claude/skills/SOURCES.md) says where one yields to the guideline). Before finishing a change here:
+Rules for `mobile/` are in the [mobile guideline](../docs/guidelines/mobile.md); design in [DESIGN.md](../DESIGN.md). Follow the skill of each topic in `.agents/skills/` ([SOURCES.md](../.agents/skills/SOURCES.md) says where one yields to the guideline). Before finishing a change here:
 
 - [ ] Every string is in `lib/l10n/arb/app_vi.arb` and `app_en.arb` and read as `context.l10n`; widgets in `app_ui` take their text as parameters.
 - [ ] Screens style nothing themselves: colours, type and spacing come from `app_ui`'s theme; a new value went into DESIGN.md and the token generator.

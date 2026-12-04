@@ -2,7 +2,7 @@
 
 Code is the source of truth for Second Bite's interface: the tokens in [DESIGN.md](../../DESIGN.md) and the components and screens in the web application (`web/`, Next.js) and the mobile application (`mobile/`, Flutter). Figma is where the team visualises a screen and draws it quickly before building it; when Figma and the code disagree, the code wins and the frame is updated or marked out of date. Images generated during design exploration (the impeccable comps under `.impeccable/mocks/`) are evidence for a direction, never a specification. Adapted from BeyondPilot's Figma guide (`docs/guidelines/figma.md`, revision `3825fc73`), with a mirror for Flutter added.
 
-The file is read and written through the Figwright MCP server (`figwright` in `.mcp.json`) and the `figma-build` and `figma-codegen` skills ([sources](../../.claude/skills/SOURCES.md)). Code rules stay canonical in [docs/conventions.md](../conventions.md); when this page and that file disagree, the conventions win.
+The file is read and written through the Figwright MCP server (`figwright` in `.mcp.json`) and the `figma-build` and `figma-codegen` skills ([sources](../../.agents/skills/SOURCES.md)). Code rules stay canonical in [docs/conventions.md](../conventions.md); when this page and that file disagree, the conventions win.
 
 ## Setup
 
