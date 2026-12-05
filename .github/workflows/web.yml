@@ -2,9 +2,9 @@ name: Web
 
 on:
   push:
+    branches: [main]
     paths:
       - "web/**"
-      - "api/openapi.yaml"
       - "DESIGN.md"
       # check:tokens compares the Flutter tokens with DESIGN.md too.
       - "mobile/packages/app_ui/lib/src/theme/tokens.g.dart"
@@ -14,7 +14,6 @@ on:
   pull_request:
     paths:
       - "web/**"
-      - "api/openapi.yaml"
       - "DESIGN.md"
       # check:tokens compares the Flutter tokens with DESIGN.md too.
       - "mobile/packages/app_ui/lib/src/theme/tokens.g.dart"
@@ -47,8 +46,27 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
-          cache: pnpm
-          cache-dependency-path: web/pnpm-lock.yaml
+          package-manager-cache: false
+      # Only Check on main saves the pnpm store cache; PR runs and E2E shards restore it read-only to avoid save races.
+      - name: Resolve the pnpm store path
+        id: pnpm_store
+        run: |
+          echo "path=$(pnpm store path | tail -n 1)" >> "$GITHUB_OUTPUT"
+          echo "arch=$(node -p 'process.arch')" >> "$GITHUB_OUTPUT"
+      - name: Restore or populate the pnpm store
+        if: github.event_name == 'push'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.pnpm_store.outputs.path }}
+          key: node-cache-${{ runner.os }}-${{ steps.pnpm_store.outputs.arch }}-pnpm-${{ hashFiles('web/pnpm-lock.yaml') }}
+          restore-keys: node-cache-${{ runner.os }}-${{ steps.pnpm_store.outputs.arch }}-pnpm-
+      - name: Restore the pnpm store
+        if: github.event_name != 'push'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.pnpm_store.outputs.path }}
+          key: node-cache-${{ runner.os }}-${{ steps.pnpm_store.outputs.arch }}-pnpm-${{ hashFiles('web/pnpm-lock.yaml') }}
+          restore-keys: node-cache-${{ runner.os }}-${{ steps.pnpm_store.outputs.arch }}-pnpm-
       - run: pnpm install --frozen-lockfile
       - name: Tokens, messages, API client, lint, format, types and unit tests
         run: pnpm check
@@ -56,15 +74,14 @@ jobs:
         run: pnpm build
 
   e2e:
-    # Six shards side by side: each builds the site (about 30 s) and runs a sixth of the tests. The tests, not the
-    # build, are most of a shard's time: with four shards each spent about 160 s on its quarter.
-    name: End-to-end (${{ matrix.shard }}/6)
+    # Eight shards side by side: each builds the site (about 30 s) and runs an eighth of the tests.
+    name: End-to-end (${{ matrix.shard }}/8)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     # Microsoft's image of the Playwright version web/pnpm-lock.yaml locks carries Chromium and its
     # system libraries, as in BeyondPilot's CI. Bump the tag and digest with @playwright/test.
     container:
@@ -84,11 +101,21 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
-          cache: pnpm
-          cache-dependency-path: web/pnpm-lock.yaml
+          package-manager-cache: false
+      - name: Resolve the pnpm store path
+        id: pnpm_store
+        run: |
+          echo "path=$(pnpm store path | tail -n 1)" >> "$GITHUB_OUTPUT"
+          echo "arch=$(node -p 'process.arch')" >> "$GITHUB_OUTPUT"
+      - name: Restore the pnpm store
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.pnpm_store.outputs.path }}
+          key: node-cache-${{ runner.os }}-${{ steps.pnpm_store.outputs.arch }}-pnpm-${{ hashFiles('web/pnpm-lock.yaml') }}
+          restore-keys: node-cache-${{ runner.os }}-${{ steps.pnpm_store.outputs.arch }}-pnpm-
       - run: pnpm install --frozen-lockfile
       - name: Build and test in a phone and a desktop browser
-        run: pnpm test:e2e --shard=${{ matrix.shard }}/6
+        run: pnpm test:e2e --shard=${{ matrix.shard }}/8
       - name: Upload the Playwright report
         if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -99,13 +126,15 @@ jobs:
 
   image:
     name: Image
+    # release.yml builds, pushes and smoke-tests the web image on main pushes; PRs only read main's BuildKit cache.
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      # Layers cached in GitHub's cache, one scope per image, as BeyondPilot's CI does; a miss never fails the build.
+      # Layers cached in GitHub's cache, one scope per image, written by release.yml on main; a miss never fails the build.
       - name: Build the image the web is deployed from
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -115,4 +144,3 @@ jobs:
           tags: second-bite-web
           build-args: VCS_REF=${{ github.sha }}
           cache-from: type=gha,scope=web
-          cache-to: type=gha,mode=max,scope=web,ignore-error=true
