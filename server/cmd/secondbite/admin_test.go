@@ -182,7 +182,7 @@ var adminChanges = map[string]adminChange{
 	"createReportKey": {call: func(t *testing.T, svc service, admin http.Header) (response, func()) {
 		t.Helper()
 
-		return send(t, http.MethodPost, svc.base+"/admin/report-keys", admin, map[string]string{"name": "Audit"}), func() {}
+		return send(t, http.MethodPost, svc.base+"/admin/report-keys", admin, nameBody{"Audit"}), func() {}
 	}},
 	"revokeReportKey": {call: func(t *testing.T, svc service, admin http.Header) (response, func()) {
 		t.Helper()

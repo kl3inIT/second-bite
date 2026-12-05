@@ -173,13 +173,6 @@ type reportKeyBody struct {
 	RevokedAt  *time.Time `json:"revokedAt,omitempty"  doc:"Absent while it works"`
 }
 
-func toReportKeyBody(k ReportKey) reportKeyBody {
-	return reportKeyBody{
-		ID: k.ID, Name: k.Name, Prefix: k.Prefix, CreatedBy: k.CreatedBy, CreatedAt: k.CreatedAt,
-		LastUsedAt: k.LastUsedAt, RevokedAt: k.RevokedAt,
-	}
-}
-
 type reportKeysOutput struct {
 	Body struct {
 		Items []reportKeyBody `json:"items" doc:"Every report key, the newest first"`
@@ -205,18 +198,15 @@ func registerReportKeyOperations(admin huma.API, s *Service) {
 		Summary: "Every report key, the newest first, without the keys themselves",
 	}, func(ctx context.Context, _ *struct{}) (*reportKeysOutput, error) {
 		keys, err := s.ReportKeys(ctx)
-		if err != nil {
-			return nil, err
-		}
 
 		out := &reportKeysOutput{}
-		out.Body.Items = make([]reportKeyBody, 0, len(keys))
+		out.Body.Items = make([]reportKeyBody, len(keys))
 
-		for _, k := range keys {
-			out.Body.Items = append(out.Body.Items, toReportKeyBody(k))
+		for i, k := range keys {
+			out.Body.Items[i] = reportKeyBody(k)
 		}
 
-		return out, nil
+		return out, err
 	})
 
 	huma.Register(admin, huma.Operation{
@@ -237,7 +227,7 @@ func registerReportKeyOperations(admin huma.API, s *Service) {
 		}
 
 		out := &createdReportKeyOutput{CacheControl: "no-store"}
-		out.Body.Key, out.Body.ReportKey = key, toReportKeyBody(k)
+		out.Body.Key, out.Body.ReportKey = key, reportKeyBody(k)
 
 		return out, nil
 	})
@@ -255,6 +245,6 @@ func registerReportKeyOperations(admin huma.API, s *Service) {
 			return nil, err
 		}
 
-		return &reportKeyOutput{Body: toReportKeyBody(k)}, nil
+		return &reportKeyOutput{Body: reportKeyBody(k)}, nil
 	})
 }

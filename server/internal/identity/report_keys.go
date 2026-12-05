@@ -145,6 +145,7 @@ func (s *Service) RevokeReportKey(ctx context.Context, id uuid.UUID) (ReportKey,
 		}
 
 		k = reportKeyOf(row)
+
 		if !revoked {
 			return nil
 		}

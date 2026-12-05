@@ -32,6 +32,11 @@ type reportKeyBody struct {
 	RevokedAt  *time.Time `json:"revokedAt"`
 }
 
+// nameBody names what is made.
+type nameBody struct {
+	Name string `json:"name"`
+}
+
 type createdReportKey struct {
 	Key       string        `json:"key"`
 	ReportKey reportKeyBody `json:"reportKey"`
@@ -43,7 +48,7 @@ func createReportKey(t *testing.T, svc service, admin http.Header, name string) 
 
 	var created createdReportKey
 
-	send(t, http.MethodPost, svc.base+"/admin/report-keys", admin, map[string]string{"name": name}).
+	send(t, http.MethodPost, svc.base+"/admin/report-keys", admin, nameBody{name}).
 		decode(t, http.StatusCreated, &created)
 
 	return created
@@ -58,7 +63,7 @@ func checkReportKeys(t *testing.T, svc service) {
 	customer := bearer(signIn(t, svc, "report.key.customer@example.com").Token)
 
 	// A customer can neither make nor revoke a key.
-	p := send(t, http.MethodPost, svc.base+"/admin/report-keys", customer, map[string]string{"name": "Mine"}).
+	p := send(t, http.MethodPost, svc.base+"/admin/report-keys", customer, nameBody{"Mine"}).
 		problem(t, http.StatusForbidden)
 	if p.Code != codeAdminRequired {
 		t.Errorf("a customer making a key: code %q, want %q", p.Code, codeAdminRequired)
@@ -93,7 +98,15 @@ func checkReportKeys(t *testing.T, svc service) {
 	checkReportKeyReads(t, svc, withKey, id)
 	checkReportKeyRefusedElsewhere(t, svc, withKey)
 
-	// The admins' list shows the key without its secret.
+	checkReportKeyListed(t, svc, admin, id, key)
+	checkReportKeyRevoked(t, svc, admin, id, withKey)
+}
+
+// checkReportKeyListed reads the admins' list: it shows the used key by its
+// prefix, never the key itself.
+func checkReportKeyListed(t *testing.T, svc service, admin http.Header, id, key string) {
+	t.Helper()
+
 	list := send(t, http.MethodGet, svc.base+"/admin/report-keys", admin, nil)
 
 	var listed struct {
@@ -117,6 +130,12 @@ func checkReportKeys(t *testing.T, svc service) {
 	if !found {
 		t.Errorf("the list %+v does not show the used key %s", listed.Items, id)
 	}
+}
+
+// checkReportKeyRevoked revokes the key as admin, which is recorded; then the
+// revoked key and a key never made are refused as an unknown token is.
+func checkReportKeyRevoked(t *testing.T, svc service, admin http.Header, id string, withKey http.Header) {
+	t.Helper()
 
 	var revoked reportKeyBody
 
@@ -130,7 +149,6 @@ func checkReportKeys(t *testing.T, svc service) {
 		t.Errorf("%d audit events for revoking the key, want 1", got)
 	}
 
-	// A revoked key and a key never made are refused as an unknown token is.
 	unknown := make([]byte, 32)
 	_, _ = rand.Read(unknown)
 
