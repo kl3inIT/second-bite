@@ -1,0 +1,254 @@
+package main
+
+import (
+	"crypto/rand"
+	"encoding/base64"
+	"net/http"
+	"regexp"
+	"strings"
+	"testing"
+	"time"
+)
+
+// reportKeyAdminEmail makes and revokes the report keys of its check.
+const reportKeyAdminEmail = "report.key.admin@example.com"
+
+const (
+	codeReportKeyRefused = "PLATFORM_REPORT_KEY_REFUSED"
+	contentTypeXLSX      = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+)
+
+// reportKeyShape is what a key looks like: sbr_ and at least 32 random bytes
+// in unpadded base64url (#281).
+var reportKeyShape = regexp.MustCompile(`^sbr_[A-Za-z0-9_-]{43,}$`)
+
+type reportKeyBody struct {
+	ID         string     `json:"id"`
+	Name       string     `json:"name"`
+	Prefix     string     `json:"prefix"`
+	CreatedBy  string     `json:"createdBy"`
+	CreatedAt  time.Time  `json:"createdAt"`
+	LastUsedAt *time.Time `json:"lastUsedAt"`
+	RevokedAt  *time.Time `json:"revokedAt"`
+}
+
+// nameBody names what is made.
+type nameBody struct {
+	Name string `json:"name"`
+}
+
+type createdReportKey struct {
+	Key       string        `json:"key"`
+	ReportKey reportKeyBody `json:"reportKey"`
+}
+
+// createReportKey makes a report key named name as admin.
+func createReportKey(t *testing.T, svc service, admin http.Header, name string) createdReportKey {
+	t.Helper()
+
+	var created createdReportKey
+
+	send(t, http.MethodPost, svc.base+"/admin/report-keys", admin, nameBody{name}).
+		decode(t, http.StatusCreated, &created)
+
+	return created
+}
+
+// checkReportKeys makes a report key as an admin, reads the report and its
+// workbook with it and nothing else, then revokes it (#281).
+func checkReportKeys(t *testing.T, svc service) {
+	t.Helper()
+
+	admin := bearer(signIn(t, svc, reportKeyAdminEmail).Token)
+	customer := bearer(signIn(t, svc, "report.key.customer@example.com").Token)
+
+	// A customer can neither make nor revoke a key.
+	p := send(t, http.MethodPost, svc.base+"/admin/report-keys", customer, nameBody{"Mine"}).
+		problem(t, http.StatusForbidden)
+	if p.Code != codeAdminRequired {
+		t.Errorf("a customer making a key: code %q, want %q", p.Code, codeAdminRequired)
+	}
+
+	created := createReportKey(t, svc, admin, "Daily report bot")
+	key, id := created.Key, created.ReportKey.ID
+
+	switch {
+	case !reportKeyShape.MatchString(key):
+		t.Fatalf("the key %d characters long does not look like sbr_ and 32 random bytes", len(key))
+	case created.ReportKey.Prefix != key[:8]:
+		t.Errorf("prefix %q, want the key's first eight characters", created.ReportKey.Prefix)
+	case created.ReportKey.Name != "Daily report bot" || created.ReportKey.CreatedBy != reportKeyAdminEmail:
+		t.Errorf("the key %+v, want its name and its maker", created.ReportKey)
+	case created.ReportKey.LastUsedAt != nil || created.ReportKey.RevokedAt != nil:
+		t.Errorf("a new key %+v is used or revoked", created.ReportKey)
+	}
+
+	checkReportKeyStoredHashed(t, svc, id, key)
+
+	if got := countRows(t, svc, "SELECT count(*) FROM audit_events WHERE action = 'report_key.create' AND resource_id = $1", id); got != 1 {
+		t.Errorf("%d audit events for making the key, want 1", got)
+	}
+
+	p = send(t, http.MethodPost, svc.base+"/admin/report-keys/"+id+"/revoke", customer, nil).problem(t, http.StatusForbidden)
+	if p.Code != codeAdminRequired {
+		t.Errorf("a customer revoking a key: code %q, want %q", p.Code, codeAdminRequired)
+	}
+
+	withKey := bearer(key)
+	checkReportKeyReads(t, svc, withKey, id)
+	checkReportKeyRefusedElsewhere(t, svc, withKey)
+
+	checkReportKeyListed(t, svc, admin, id, key)
+	checkReportKeyRevoked(t, svc, admin, id, withKey)
+}
+
+// checkReportKeyListed reads the admins' list: it shows the used key by its
+// prefix, never the key itself.
+func checkReportKeyListed(t *testing.T, svc service, admin http.Header, id, key string) {
+	t.Helper()
+
+	list := send(t, http.MethodGet, svc.base+"/admin/report-keys", admin, nil)
+
+	var listed struct {
+		Items []reportKeyBody `json:"items"`
+	}
+
+	list.decode(t, http.StatusOK, &listed)
+
+	if strings.Contains(string(list.body), key[8:]) {
+		t.Error("the list of keys holds a key")
+	}
+
+	found := false
+
+	for _, k := range listed.Items {
+		if k.ID == id {
+			found = k.Prefix == key[:8] && k.LastUsedAt != nil && k.RevokedAt == nil
+		}
+	}
+
+	if !found {
+		t.Errorf("the list %+v does not show the used key %s", listed.Items, id)
+	}
+}
+
+// checkReportKeyRevoked revokes the key as admin, which is recorded; then the
+// revoked key and a key never made are refused as an unknown token is.
+func checkReportKeyRevoked(t *testing.T, svc service, admin http.Header, id string, withKey http.Header) {
+	t.Helper()
+
+	var revoked reportKeyBody
+
+	send(t, http.MethodPost, svc.base+"/admin/report-keys/"+id+"/revoke", admin, nil).decode(t, http.StatusOK, &revoked)
+
+	if revoked.RevokedAt == nil {
+		t.Errorf("the revoked key %+v has no revokedAt", revoked)
+	}
+
+	if got := countRows(t, svc, "SELECT count(*) FROM audit_events WHERE action = 'report_key.revoke' AND resource_id = $1", id); got != 1 {
+		t.Errorf("%d audit events for revoking the key, want 1", got)
+	}
+
+	unknown := make([]byte, 32)
+	_, _ = rand.Read(unknown)
+
+	for name, header := range map[string]http.Header{
+		"revoked": withKey,
+		"unknown": bearer("sbr_" + base64.RawURLEncoding.EncodeToString(unknown)),
+	} {
+		p := send(t, http.MethodGet, svc.base+"/admin/reports", header, nil).problem(t, http.StatusUnauthorized)
+		if p.Code != codeSessionInvalid {
+			t.Errorf("a %s key: code %q, want %q", name, p.Code, codeSessionInvalid)
+		}
+	}
+}
+
+// checkReportKeyStoredHashed checks the key's row holds its SHA-256 and its
+// prefix, and no column holds the key or its secret part.
+func checkReportKeyStoredHashed(t *testing.T, svc service, id, key string) {
+	t.Helper()
+
+	if got := countRows(t, svc, "SELECT count(*) FROM identity_report_keys WHERE id = $1 AND key_hash = sha256(convert_to($2, 'UTF8'))", id, key); got != 1 {
+		t.Errorf("the key's row does not hold its SHA-256")
+	}
+
+	if got := countRows(t, svc, "SELECT count(*) FROM identity_report_keys k WHERE id = $1 AND (row_to_json(k)::text LIKE '%' || $2 || '%' OR encode(key_hash, 'escape') LIKE '%' || $2 || '%')", id, key[8:]); got != 0 {
+		t.Errorf("a column of the key's row holds the key")
+	}
+}
+
+// checkReportKeyReads reads the report and its workbook with the key, with
+// the parameters they take, and sees its last use move.
+func checkReportKeyReads(t *testing.T, svc service, withKey http.Header, id string) {
+	t.Helper()
+
+	today := time.Now().In(time.FixedZone("ICT", 7*60*60))
+	query := "?since=" + today.AddDate(0, 0, -1).Format(time.DateOnly) + "&until=" + today.Format(time.DateOnly)
+
+	var r reportResponse
+
+	send(t, http.MethodGet, svc.base+"/admin/reports"+query, withKey, nil).decode(t, http.StatusOK, &r)
+
+	if len(r.Days) != 2 {
+		t.Errorf("%d days, want the two asked", len(r.Days))
+	}
+
+	book := send(t, http.MethodGet, svc.base+"/admin/reports/workbook"+query, withKey, nil)
+	if book.status != http.StatusOK || book.header.Get("Content-Type") != contentTypeXLSX || len(book.body) == 0 {
+		t.Errorf("the workbook: %d %q, %d bytes", book.status, book.header.Get("Content-Type"), len(book.body))
+	}
+
+	if got := countRows(t, svc, "SELECT count(*) FROM identity_report_keys WHERE id = $1 AND last_used_at > now() - interval '1 minute'", id); got != 1 {
+		t.Error("the key's last use did not move when it was used")
+	}
+
+	// The last use moves at most once an hour, as a session's does.
+	execSQL(t, svc, "UPDATE identity_report_keys SET last_used_at = now() - interval '2 hours' WHERE id = $1", id)
+	send(t, http.MethodGet, svc.base+"/admin/reports", withKey, nil).decode(t, http.StatusOK, &r)
+
+	if got := countRows(t, svc, "SELECT count(*) FROM identity_report_keys WHERE id = $1 AND last_used_at > now() - interval '1 minute'", id); got != 1 {
+		t.Error("the key's last use, two hours old, did not move when it was used")
+	}
+}
+
+// checkReportKeyRefusedElsewhere sends the key everywhere but the report and
+// its workbook: every other admin operation, the shift report that names
+// buyers, writes and other methods are refused with 403.
+func checkReportKeyRefusedElsewhere(t *testing.T, svc service, withKey http.Header) {
+	t.Helper()
+
+	type call struct{ method, path string }
+
+	calls := []call{
+		{http.MethodGet, "/admin/shift-reports/export"},
+		{http.MethodGet, "/admin/reports/export"},
+		{http.MethodGet, "/admin/reports/csv"},
+		{http.MethodGet, "/admin/reports/analysis"},
+		{http.MethodGet, "/admin/accounts"},
+		{http.MethodPost, "/admin/admins"},
+		{http.MethodPost, "/admin/report-keys"},
+		{http.MethodPost, "/orders"},
+		{http.MethodPost, "/stats/views"},
+		{http.MethodGet, "/accounts/me"},
+		{http.MethodGet, "/admin/reports/"},
+		{http.MethodPost, "/admin/reports"},
+	}
+
+	for _, op := range adminOperations(t) {
+		if op.id != "getReport" && op.id != "exportReportWorkbook" {
+			calls = append(calls, call{op.method, pathParam.ReplaceAllString(op.path, "0190a000-0000-7000-8000-000000000000")})
+		}
+	}
+
+	for _, c := range calls {
+		p := send(t, c.method, svc.base+c.path, withKey, nil).problem(t, http.StatusForbidden)
+		if p.Code != codeReportKeyRefused {
+			t.Errorf("%s %s with a report key: code %q, want %q", c.method, c.path, p.Code, codeReportKeyRefused)
+		}
+	}
+
+	// HEAD answers no body, only the status.
+	if head := send(t, http.MethodHead, svc.base+"/admin/reports", withKey, nil); head.status != http.StatusForbidden {
+		t.Errorf("HEAD /admin/reports with a report key: status %d, want 403", head.status)
+	}
+}

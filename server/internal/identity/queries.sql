@@ -258,3 +258,32 @@ UPDATE identity_accounts SET password_hash = @password_hash::text WHERE id = @id
 -- name: DeleteOtherSessions :exec
 -- The sessions of an account but the one making the request, ended when its password changes (SEC-208).
 DELETE FROM identity_sessions WHERE account_id = @account_id AND id <> @id;
+
+-- name: InsertReportKey :one
+INSERT INTO identity_report_keys (name, key_hash, key_prefix, created_by)
+VALUES (@name, @key_hash, @key_prefix, @created_by)
+RETURNING id, created_at;
+
+-- name: FindReportKey :one
+-- A key that is not revoked, by the hash of what the request sent.
+SELECT id, name, last_used_at FROM identity_report_keys
+WHERE key_hash = @key_hash AND revoked_at IS NULL;
+
+-- name: TouchReportKey :exec
+UPDATE identity_report_keys SET last_used_at = now() WHERE id = @id;
+
+-- name: ListReportKeys :many
+-- Every key, the newest first, with the address or the username of the admin who made it.
+SELECT k.id, k.name, k.key_prefix, coalesce(a.email, a.username, '')::text AS created_by, k.created_at, k.last_used_at, k.revoked_at
+FROM identity_report_keys k LEFT JOIN identity_accounts a ON a.id = k.created_by
+ORDER BY k.created_at DESC, k.id DESC;
+
+-- name: RevokeReportKey :one
+-- Revokes the key unless it is already; no row when it is unknown or was revoked before.
+UPDATE identity_report_keys SET revoked_at = now() WHERE id = @id AND revoked_at IS NULL
+RETURNING id;
+
+-- name: GetReportKey :one
+SELECT k.id, k.name, k.key_prefix, coalesce(a.email, a.username, '')::text AS created_by, k.created_at, k.last_used_at, k.revoked_at
+FROM identity_report_keys k LEFT JOIN identity_accounts a ON a.id = k.created_by
+WHERE k.id = @id;

@@ -20,6 +20,8 @@ enum AuditEventBodyResourceType {
   emailSettings('email_settings'),
   @JsonValue('promotion')
   promotion('promotion'),
+  @JsonValue('report_key')
+  reportKey('report_key'),
 
   /// Default value for all unparsed values, allows backward compatibility when adding new values on the backend.
   $unknown(null);

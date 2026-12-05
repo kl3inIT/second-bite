@@ -2,6 +2,7 @@ import {
   ChartColumnIcon,
   ClipboardListIcon,
   HistoryIcon,
+  KeyRoundIcon,
   MailIcon,
   PackageIcon,
   ReceiptTextIcon,
@@ -77,12 +78,13 @@ export const adminNav: AdminNavGroup[] = [
 /** The settings' pages, in the order of Figma's Admin/SettingsNav; a page joins with its screen. */
 // Kept here, outside the client menu, so a server page can read it too.
 export const settingsPages: Array<{
-  key: "orderLimits" | "email";
-  href: "/admin/settings/order-limits" | "/admin/settings/email";
+  key: "orderLimits" | "email" | "reportKeys";
+  href: "/admin/settings/order-limits" | "/admin/settings/email" | "/admin/settings/report-keys";
   icon: LucideIcon;
 }> = [
   { key: "orderLimits", href: "/admin/settings/order-limits", icon: ShoppingBasketIcon },
   { key: "email", href: "/admin/settings/email", icon: MailIcon },
+  { key: "reportKeys", href: "/admin/settings/report-keys", icon: KeyRoundIcon },
 ];
 
 /** Whether an entry is the page open: its own address or one under it. */

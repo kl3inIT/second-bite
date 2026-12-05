@@ -1424,7 +1424,9 @@
         "promotionCreate": "Tạo chương trình khuyến mãi",
         "promotionChange": "Sửa chương trình khuyến mãi",
         "sellerMarkPayout": "Đã chuyển tiền bù",
-        "orderSettingsChange": "Sửa giới hạn đặt món"
+        "orderSettingsChange": "Sửa giới hạn đặt món",
+        "reportKeyCreate": "Tạo khóa báo cáo",
+        "reportKeyRevoke": "Thu hồi khóa báo cáo"
       },
       "resource": {
         "seller": "Cửa hàng",
@@ -1433,7 +1435,8 @@
         "email_settings": "Cài đặt email",
         "order": "Đơn hàng",
         "promotion": "Chương trình khuyến mãi",
-        "order_settings": "Giới hạn đặt món"
+        "order_settings": "Giới hạn đặt món",
+        "report_key": "Khóa báo cáo"
       },
       "commandLine": "Dòng lệnh",
       "deletedAccount": "Tài khoản đã xoá",
@@ -1506,7 +1509,8 @@
       "title": "Cài đặt",
       "nav": "Mục cài đặt",
       "email": "Email",
-      "orderLimits": "Đặt món"
+      "orderLimits": "Đặt món",
+      "reportKeys": "Khóa báo cáo"
     },
     "email": {
       "title": "Email",
@@ -1582,6 +1586,52 @@
         "passwordDropped": "Đã đổi máy chủ nên mật khẩu đã lưu sẽ bị xoá. Nhập mật khẩu cho máy chủ mới.",
         "noTls": "Có user và mật khẩu thì phải dùng STARTTLS hoặc TLS.",
         "brevoKey": "Nhập API key của Brevo."
+      }
+    },
+    "reportKeys": {
+      "title": "Khóa báo cáo",
+      "description": "Một khóa cho phép một chương trình đọc báo cáo và file Excel của báo cáo mà không cần đăng nhập, như bot gửi báo cáo lúc 8 giờ sáng. Khóa không đọc hay sửa được gì khác.",
+      "list": "Các khóa báo cáo",
+      "empty": {
+        "title": "Chưa có khóa nào",
+        "body": "Tạo một khóa cho chương trình cần đọc báo cáo."
+      },
+      "createdBy": "Tạo bởi {name} lúc {time}, {day}",
+      "createdByDeleted": "Tạo lúc {time}, {day} bởi tài khoản đã xoá",
+      "lastUsed": "Dùng lần cuối lúc {time}, {day}",
+      "neverUsed": "Chưa dùng",
+      "active": "Đang hoạt động",
+      "revoked": "Đã thu hồi",
+      "revokedAt": "Thu hồi lúc {time}, {day}",
+      "create": {
+        "open": "Tạo khóa",
+        "title": "Tạo khóa báo cáo",
+        "description": "Đặt tên để biết khóa dùng ở đâu.",
+        "name": "Tên",
+        "placeholder": "Bot báo cáo hằng ngày",
+        "invalid": "Đặt tên cho khóa, tối đa 100 ký tự.",
+        "submit": "Tạo khóa",
+        "cancel": "Huỷ",
+        "failed": "Chưa tạo được khóa",
+        "unreachable": "Không kết nối được máy chủ. Thử lại sau giây lát."
+      },
+      "shown": {
+        "title": "Sao chép khóa ngay",
+        "description": "Khóa chỉ hiện một lần này. Lưu vào nơi giữ bí mật của chương trình dùng nó; đừng gửi qua chat hay lưu vào Git.",
+        "label": "Khóa báo cáo",
+        "copy": "Sao chép khóa",
+        "copied": "Đã sao chép",
+        "done": "Xong"
+      },
+      "revoke": {
+        "open": "Thu hồi",
+        "title": "Thu hồi {name}?",
+        "description": "Chương trình dùng khóa này sẽ không đọc được báo cáo nữa. Không hoàn tác được: muốn dùng lại thì tạo khóa mới.",
+        "confirm": "Thu hồi khóa",
+        "cancel": "Huỷ",
+        "done": "Đã thu hồi khóa {name}",
+        "failed": "Chưa thu hồi được {name}",
+        "unreachable": "Không kết nối được máy chủ. Thử lại sau giây lát."
       }
     },
     "group": {

@@ -15,7 +15,8 @@ const AdminPrefix = "/admin"
 // caller who is not an admin before the request is read, so a customer never
 // learns how an admin operation validates its input. The service still checks
 // with RequireAdmin: the group keeps every admin route in one place, the
-// service decides.
+// service decides. A report key passes for the report and its workbook only
+// (ReportKeyMay), whose services check RequireReportReader (#281).
 func NewAdminGroup(api huma.API) huma.API {
 	g := huma.NewGroup(api, AdminPrefix)
 
@@ -25,7 +26,7 @@ func NewAdminGroup(api huma.API) huma.API {
 	})
 
 	g.UseMiddleware(func(ctx huma.Context, next func(huma.Context)) {
-		if _, err := RequireAdmin(ctx.Context()); err != nil {
+		if _, err := RequireAdmin(ctx.Context()); err != nil && !reportKeyReads(ctx) {
 			// The status comes from the failure; huma logs a response it
 			// could not write, and nothing is left to tell the client.
 			_ = huma.WriteErr(api, ctx, http.StatusForbidden, "", err)
@@ -37,4 +38,16 @@ func NewAdminGroup(api huma.API) huma.API {
 	})
 
 	return g
+}
+
+// reportKeyReads tells whether ctx is a report key calling an operation a key
+// may call.
+func reportKeyReads(ctx huma.Context) bool {
+	if _, ok := ReportKeyFrom(ctx.Context()); !ok {
+		return false
+	}
+
+	op := ctx.Operation()
+
+	return ReportKeyMay(op.Method, op.Path)
 }

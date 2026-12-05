@@ -159,4 +159,92 @@ func RegisterAdminOperations(admin huma.API, s *Service) {
 
 		return &accountOutput{Body: toAccountBody(a)}, nil
 	})
+	registerReportKeyOperations(admin, s)
+}
+
+// reportKeyBody is a report key as admins see it, without the key (#281).
+type reportKeyBody struct {
+	ID         uuid.UUID  `json:"id"`
+	Name       string     `json:"name"`
+	Prefix     string     `json:"prefix"               doc:"The key's first eight characters, to tell it apart"`
+	CreatedBy  string     `json:"createdBy"            doc:"The address or username of the admin who made it; empty once that account is deleted"`
+	CreatedAt  time.Time  `json:"createdAt"`
+	LastUsedAt *time.Time `json:"lastUsedAt,omitempty" doc:"When it was last used, to the hour; absent until it is"`
+	RevokedAt  *time.Time `json:"revokedAt,omitempty"  doc:"Absent while it works"`
+}
+
+type reportKeysOutput struct {
+	Body struct {
+		Items []reportKeyBody `json:"items" doc:"Every report key, the newest first"`
+	}
+}
+
+type createdReportKeyOutput struct {
+	CacheControl string `header:"Cache-Control"`
+	Body         struct {
+		Key       string        `json:"key"       doc:"The key, sent as Authorization: Bearer; shown only here, as only its SHA-256 is kept"`
+		ReportKey reportKeyBody `json:"reportKey"`
+	}
+}
+
+type reportKeyOutput struct {
+	Body reportKeyBody
+}
+
+// registerReportKeyOperations adds the admins' operations on report keys.
+func registerReportKeyOperations(admin huma.API, s *Service) {
+	huma.Register(admin, huma.Operation{
+		OperationID: "listReportKeys", Method: http.MethodGet, Path: "/report-keys",
+		Summary: "Every report key, the newest first, without the keys themselves",
+	}, func(ctx context.Context, _ *struct{}) (*reportKeysOutput, error) {
+		keys, err := s.ReportKeys(ctx)
+
+		out := &reportKeysOutput{}
+		out.Body.Items = make([]reportKeyBody, len(keys))
+
+		for i, k := range keys {
+			out.Body.Items[i] = reportKeyBody(k)
+		}
+
+		return out, err
+	})
+
+	huma.Register(admin, huma.Operation{
+		OperationID: "createReportKey", Method: http.MethodPost, Path: "/report-keys",
+		DefaultStatus: http.StatusCreated,
+		Summary:       "Make a report key, shown once",
+		Description: "A report key, sent as Authorization: Bearer, reads GET /admin/reports and GET /admin/reports/workbook " +
+			"and nothing else; it acts as no person. The key is in this answer only.",
+	}, func(ctx context.Context, in *struct {
+		Body struct {
+			Name string `json:"name" doc:"What the key is for, such as the bot that sends the daily report" maxLength:"100" minLength:"1"`
+		}
+	},
+	) (*createdReportKeyOutput, error) {
+		k, key, err := s.CreateReportKey(ctx, in.Body.Name)
+		if err != nil {
+			return nil, err
+		}
+
+		out := &createdReportKeyOutput{CacheControl: "no-store"}
+		out.Body.Key, out.Body.ReportKey = key, reportKeyBody(k)
+
+		return out, nil
+	})
+
+	huma.Register(admin, huma.Operation{
+		OperationID: "revokeReportKey", Method: http.MethodPost, Path: "/report-keys/{keyId}/revoke",
+		Summary:     "Revoke a report key",
+		Description: "Its next request is refused with 401. Revoking a revoked key changes nothing.",
+	}, func(ctx context.Context, in *struct {
+		KeyID uuid.UUID `path:"keyId"`
+	},
+	) (*reportKeyOutput, error) {
+		k, err := s.RevokeReportKey(ctx, in.KeyID)
+		if err != nil {
+			return nil, err
+		}
+
+		return &reportKeyOutput{Body: reportKeyBody(k)}, nil
+	})
 }

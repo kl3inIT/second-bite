@@ -1424,7 +1424,9 @@
         "promotionCreate": "Promotion set up",
         "promotionChange": "Promotion changed",
         "sellerMarkPayout": "Payback marked paid",
-        "orderSettingsChange": "Change ordering limits"
+        "orderSettingsChange": "Change ordering limits",
+        "reportKeyCreate": "Report key made",
+        "reportKeyRevoke": "Report key revoked"
       },
       "resource": {
         "seller": "Store",
@@ -1433,7 +1435,8 @@
         "email_settings": "Email settings",
         "order": "Order",
         "promotion": "Promotion",
-        "order_settings": "Ordering limits"
+        "order_settings": "Ordering limits",
+        "report_key": "Report key"
       },
       "commandLine": "Command line",
       "deletedAccount": "Deleted account",
@@ -1506,7 +1509,8 @@
       "title": "Settings",
       "nav": "Settings pages",
       "email": "Email",
-      "orderLimits": "Ordering"
+      "orderLimits": "Ordering",
+      "reportKeys": "Report keys"
     },
     "email": {
       "title": "Email",
@@ -1582,6 +1586,52 @@
         "passwordDropped": "The server changed, so the saved password will be dropped. Enter the password for the new server.",
         "noTls": "With a user and password, use STARTTLS or TLS.",
         "brevoKey": "Enter Brevo's API key."
+      }
+    },
+    "reportKeys": {
+      "title": "Report keys",
+      "description": "A key lets a program read the report and its workbook without signing in, such as the bot that sends the report at 8 am. It can read or change nothing else.",
+      "list": "The report keys",
+      "empty": {
+        "title": "No key yet",
+        "body": "Make a key for the program that reads the report."
+      },
+      "createdBy": "Made by {name} at {time}, {day}",
+      "createdByDeleted": "Made at {time}, {day} by a deleted account",
+      "lastUsed": "Last used at {time}, {day}",
+      "neverUsed": "Never used",
+      "active": "Active",
+      "revoked": "Revoked",
+      "revokedAt": "Revoked at {time}, {day}",
+      "create": {
+        "open": "Make a key",
+        "title": "Make a report key",
+        "description": "Name it after where it is used.",
+        "name": "Name",
+        "placeholder": "Daily report bot",
+        "invalid": "Name the key, in at most 100 characters.",
+        "submit": "Make the key",
+        "cancel": "Cancel",
+        "failed": "The key was not made",
+        "unreachable": "The server could not be reached. Try again shortly."
+      },
+      "shown": {
+        "title": "Copy the key now",
+        "description": "The key is shown this once only. Keep it in the secret store of the program that uses it; never send it in a chat or put it in Git.",
+        "label": "Report key",
+        "copy": "Copy the key",
+        "copied": "Copied",
+        "done": "Done"
+      },
+      "revoke": {
+        "open": "Revoke",
+        "title": "Revoke {name}?",
+        "description": "The program that uses this key can no longer read the report. This cannot be undone: make a new key to read it again.",
+        "confirm": "Revoke the key",
+        "cancel": "Cancel",
+        "done": "Key {name} revoked",
+        "failed": "{name} was not revoked",
+        "unreachable": "The server could not be reached. Try again shortly."
       }
     },
     "group": {

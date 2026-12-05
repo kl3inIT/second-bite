@@ -10,6 +10,7 @@ const (
 	ResourceEmailSettings = "email_settings"
 	ResourcePromotion     = "promotion"
 	ResourceOrderSettings = "order_settings"
+	ResourceReportKey     = "report_key"
 	SingletonID           = "current"
 )
 
@@ -75,6 +76,19 @@ type AdminRevoked struct {
 }
 
 func (AdminRevoked) action() string { return "admin.revoke" }
+
+// ReportKeyCreated is a report key an admin made, by name; the key itself is
+// shown once to that admin and never kept (#281).
+type ReportKeyCreated struct {
+	Name string `json:"name"`
+}
+
+func (ReportKeyCreated) action() string { return "report_key.create" }
+
+// ReportKeyRevoked is a report key an admin revoked.
+type ReportKeyRevoked struct{}
+
+func (ReportKeyRevoked) action() string { return "report_key.revoke" }
 
 // SellerApproved is a pending or rejected seller let publish.
 type SellerApproved struct{}
@@ -168,6 +182,8 @@ var catalog = []Action{
 	EmailSettingsChanged{},
 	AdminGranted{},
 	AdminRevoked{},
+	ReportKeyCreated{},
+	ReportKeyRevoked{},
 	SellerApproved{},
 	SellerRejected{},
 	SellerBlocked{},
