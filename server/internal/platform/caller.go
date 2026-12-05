@@ -78,10 +78,15 @@ var (
 	})
 )
 
-// RequireCaller returns the caller of ctx, or ErrAuthenticationRequired.
+// RequireCaller returns the caller of ctx, or ErrAuthenticationRequired; a
+// report key, which is no person, gets ErrReportKeyRefused.
 func RequireCaller(ctx context.Context) (Caller, error) {
 	c, ok := CallerFrom(ctx)
 	if !ok {
+		if _, isKey := ReportKeyFrom(ctx); isKey {
+			return Caller{}, ErrReportKeyRefused
+		}
+
 		return Caller{}, ErrAuthenticationRequired
 	}
 

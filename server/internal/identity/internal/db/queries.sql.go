@@ -508,6 +508,25 @@ func (q *Queries) FindExternalLogin(ctx context.Context, arg FindExternalLoginPa
 	return account_id, err
 }
 
+const findReportKey = `-- name: FindReportKey :one
+SELECT id, name, last_used_at FROM identity_report_keys
+WHERE key_hash = $1 AND revoked_at IS NULL
+`
+
+type FindReportKeyRow struct {
+	ID         uuid.UUID
+	Name       string
+	LastUsedAt *time.Time
+}
+
+// A key that is not revoked, by the hash of what the request sent.
+func (q *Queries) FindReportKey(ctx context.Context, keyHash []byte) (FindReportKeyRow, error) {
+	row := q.db.QueryRow(ctx, findReportKey, keyHash)
+	var i FindReportKeyRow
+	err := row.Scan(&i.ID, &i.Name, &i.LastUsedAt)
+	return i, err
+}
+
 const findSession = `-- name: FindSession :one
 SELECT s.id, s.account_id, s.last_seen_at, a.role, coalesce(a.email, a.username, '')::text AS email
 FROM identity_sessions s JOIN identity_accounts a ON a.id = s.account_id
@@ -640,6 +659,37 @@ func (q *Queries) GetPasswordHash(ctx context.Context, id uuid.UUID) (string, er
 	var password_hash string
 	err := row.Scan(&password_hash)
 	return password_hash, err
+}
+
+const getReportKey = `-- name: GetReportKey :one
+SELECT k.id, k.name, k.key_prefix, coalesce(a.email, a.username, '')::text AS created_by, k.created_at, k.last_used_at, k.revoked_at
+FROM identity_report_keys k LEFT JOIN identity_accounts a ON a.id = k.created_by
+WHERE k.id = $1
+`
+
+type GetReportKeyRow struct {
+	ID         uuid.UUID
+	Name       string
+	KeyPrefix  string
+	CreatedBy  string
+	CreatedAt  time.Time
+	LastUsedAt *time.Time
+	RevokedAt  *time.Time
+}
+
+func (q *Queries) GetReportKey(ctx context.Context, id uuid.UUID) (GetReportKeyRow, error) {
+	row := q.db.QueryRow(ctx, getReportKey, id)
+	var i GetReportKeyRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.KeyPrefix,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.LastUsedAt,
+		&i.RevokedAt,
+	)
+	return i, err
 }
 
 const grantRole = `-- name: GrantRole :one
@@ -807,6 +857,36 @@ func (q *Queries) InsertPasswordAccount(ctx context.Context, arg InsertPasswordA
 	return i, err
 }
 
+const insertReportKey = `-- name: InsertReportKey :one
+INSERT INTO identity_report_keys (name, key_hash, key_prefix, created_by)
+VALUES ($1, $2, $3, $4)
+RETURNING id, created_at
+`
+
+type InsertReportKeyParams struct {
+	Name      string
+	KeyHash   []byte
+	KeyPrefix string
+	CreatedBy uuid.NullUUID
+}
+
+type InsertReportKeyRow struct {
+	ID        uuid.UUID
+	CreatedAt time.Time
+}
+
+func (q *Queries) InsertReportKey(ctx context.Context, arg InsertReportKeyParams) (InsertReportKeyRow, error) {
+	row := q.db.QueryRow(ctx, insertReportKey,
+		arg.Name,
+		arg.KeyHash,
+		arg.KeyPrefix,
+		arg.CreatedBy,
+	)
+	var i InsertReportKeyRow
+	err := row.Scan(&i.ID, &i.CreatedAt)
+	return i, err
+}
+
 const insertSession = `-- name: InsertSession :one
 INSERT INTO identity_sessions (account_id, token_hash, expires_at)
 VALUES ($1, $2, now() + make_interval(secs => $3::integer))
@@ -883,6 +963,51 @@ func (q *Queries) ListAdmins(ctx context.Context) ([]ListAdminsRow, error) {
 			&i.CreatedAt,
 			&i.LastSignedInAt,
 			&i.LastSignInMethod,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listReportKeys = `-- name: ListReportKeys :many
+SELECT k.id, k.name, k.key_prefix, coalesce(a.email, a.username, '')::text AS created_by, k.created_at, k.last_used_at, k.revoked_at
+FROM identity_report_keys k LEFT JOIN identity_accounts a ON a.id = k.created_by
+ORDER BY k.created_at DESC, k.id DESC
+`
+
+type ListReportKeysRow struct {
+	ID         uuid.UUID
+	Name       string
+	KeyPrefix  string
+	CreatedBy  string
+	CreatedAt  time.Time
+	LastUsedAt *time.Time
+	RevokedAt  *time.Time
+}
+
+// Every key, the newest first, with the address or the username of the admin who made it.
+func (q *Queries) ListReportKeys(ctx context.Context) ([]ListReportKeysRow, error) {
+	rows, err := q.db.Query(ctx, listReportKeys)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListReportKeysRow
+	for rows.Next() {
+		var i ListReportKeysRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.KeyPrefix,
+			&i.CreatedBy,
+			&i.CreatedAt,
+			&i.LastUsedAt,
+			&i.RevokedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -1012,6 +1137,19 @@ func (q *Queries) RefreshTokensOf(ctx context.Context, accountID uuid.UUID) ([][
 	return items, nil
 }
 
+const revokeReportKey = `-- name: RevokeReportKey :one
+UPDATE identity_report_keys SET revoked_at = now() WHERE id = $1 AND revoked_at IS NULL
+RETURNING id
+`
+
+// Revokes the key unless it is already; no row when it is unknown or was revoked before.
+func (q *Queries) RevokeReportKey(ctx context.Context, id uuid.UUID) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, revokeReportKey, id)
+	var id_2 uuid.UUID
+	err := row.Scan(&id_2)
+	return id_2, err
+}
+
 const setDisplayName = `-- name: SetDisplayName :one
 UPDATE identity_accounts SET display_name = $1 WHERE id = $2
 RETURNING id, coalesce(email, '')::text AS email, coalesce(username, '')::text AS username, role, display_name
@@ -1100,6 +1238,15 @@ func (q *Queries) SpendAttempt(ctx context.Context, arg SpendAttemptParams) (Spe
 	var i SpendAttemptRow
 	err := row.Scan(&i.Email, &i.CodeHash)
 	return i, err
+}
+
+const touchReportKey = `-- name: TouchReportKey :exec
+UPDATE identity_report_keys SET last_used_at = now() WHERE id = $1
+`
+
+func (q *Queries) TouchReportKey(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, touchReportKey, id)
+	return err
 }
 
 const touchSession = `-- name: TouchSession :exec

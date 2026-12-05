@@ -101,21 +101,12 @@ func (s *Service) ListReviewsForAdmins(ctx context.Context, f ReviewFilter) (Rev
 		return ReviewPage{}, fmt.Errorf("listing the reviews: %w", err)
 	}
 
-	counts, err := s.queries.CountReviewsByStars(ctx, db.CountReviewsByStarsParams{
-		Stars: params.Stars, Visibility: params.Visibility, Query: params.Query, SellerID: params.SellerID,
-		ReviewedSince: params.ReviewedSince, ReviewedUntil: params.ReviewedUntil,
-	})
+	stats, err := s.reviewStats(ctx, params)
 	if err != nil {
-		return ReviewPage{}, fmt.Errorf("counting the reviews by stars: %w", err)
+		return ReviewPage{}, err
 	}
 
-	page := ReviewPage{
-		Reviews: make([]AdminReview, 0, len(rows)),
-		Counts: ReviewCounts{
-			Stars:  [maxStars]int{int(counts.One), int(counts.Two), int(counts.Three), int(counts.Four), int(counts.Five)},
-			Hidden: int(counts.Hidden),
-		},
-	}
+	page := ReviewPage{Reviews: make([]AdminReview, 0, len(rows)), Counts: stats.Counts, Average: stats.Average}
 
 	// The counts by stars already keep to every other filter, so the total
 	// is theirs for the stars asked.
@@ -125,16 +116,61 @@ func (s *Service) ListReviewsForAdmins(ctx context.Context, f ReviewFilter) (Rev
 		}
 	}
 
-	if counts.Shown > 0 {
-		average := float64(counts.ShownStars) / float64(counts.Shown)
-		page.Average = &average
-	}
-
 	for _, r := range rows {
 		page.Reviews = append(page.Reviews, fromReviewRow(db.LockReviewForAdminsRow(r)))
 	}
 
 	return page, nil
+}
+
+// ReviewStats are the counts and the mean stars of the reviews matching a
+// filter, the reviews themselves left out.
+type ReviewStats struct {
+	Counts  ReviewCounts
+	Average *float64
+}
+
+// ReviewStatsForReports answers the counts and the mean stars of the reviews f
+// keeps, whatever its page, to an admin or to a report key, as the report's
+// workbook shows them (#281). Who wrote the reviews and what they said stay
+// with ListReviewsForAdmins.
+func (s *Service) ReviewStatsForReports(ctx context.Context, f ReviewFilter) (ReviewStats, error) {
+	if err := platform.RequireReportReader(ctx); err != nil {
+		return ReviewStats{}, err
+	}
+
+	f.Page, f.Size = 1, 1
+
+	params, err := f.params()
+	if err != nil {
+		return ReviewStats{}, err
+	}
+
+	return s.reviewStats(ctx, params)
+}
+
+// reviewStats counts the reviews params keep by stars, and the mean stars of
+// those shown, nil when none is.
+func (s *Service) reviewStats(ctx context.Context, params db.ReviewsForAdminsParams) (ReviewStats, error) {
+	counts, err := s.queries.CountReviewsByStars(ctx, db.CountReviewsByStarsParams{
+		Stars: params.Stars, Visibility: params.Visibility, Query: params.Query, SellerID: params.SellerID,
+		ReviewedSince: params.ReviewedSince, ReviewedUntil: params.ReviewedUntil,
+	})
+	if err != nil {
+		return ReviewStats{}, fmt.Errorf("counting the reviews by stars: %w", err)
+	}
+
+	stats := ReviewStats{Counts: ReviewCounts{
+		Stars:  [maxStars]int{int(counts.One), int(counts.Two), int(counts.Three), int(counts.Four), int(counts.Five)},
+		Hidden: int(counts.Hidden),
+	}}
+
+	if counts.Shown > 0 {
+		average := float64(counts.ShownStars) / float64(counts.Shown)
+		stats.Average = &average
+	}
+
+	return stats, nil
 }
 
 // HideReview hides the review of an order from every read but the admins',

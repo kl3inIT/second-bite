@@ -74,9 +74,9 @@ type Analysis struct {
 }
 
 // Analysis reads the analysis of f for an admin, over the same days and store
-// as the report.
+// as the report; a report key reads it as part of the workbook (#281).
 func (s *Service) Analysis(ctx context.Context, f ReportFilter) (Analysis, error) {
-	if _, err := platform.RequireAdmin(ctx); err != nil {
+	if err := platform.RequireReportReader(ctx); err != nil {
 		return Analysis{}, err
 	}
 

@@ -119,9 +119,10 @@ type FeedbackFilter struct {
 }
 
 // FeedbackForAdmins answers the feedback the filter keeps, the latest first,
-// at most maxFeedbackListed, to an admin.
+// at most maxFeedbackListed, to an admin, or to a report key, as the report's
+// workbook lists it (#281).
 func (s *Service) FeedbackForAdmins(ctx context.Context, f FeedbackFilter) ([]Feedback, error) {
-	if _, err := platform.RequireAdmin(ctx); err != nil {
+	if err := platform.RequireReportReader(ctx); err != nil {
 		return nil, err
 	}
 
