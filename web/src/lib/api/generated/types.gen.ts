@@ -373,7 +373,7 @@ export type AuditDetailsBody = {
 };
 
 export type AuditEventBody = {
-    action: 'offer_settings.change' | 'order_settings.change' | 'email_settings.change' | 'admin.grant' | 'admin.revoke' | 'seller.approve' | 'seller.reject' | 'seller.block' | 'seller.unblock' | 'seller.delete' | 'seller.restore' | 'seller.change_owner' | 'review.hide' | 'review.show' | 'promotion.create' | 'promotion.change' | 'seller.mark_payout';
+    action: 'offer_settings.change' | 'order_settings.change' | 'email_settings.change' | 'admin.grant' | 'admin.revoke' | 'report_key.create' | 'report_key.revoke' | 'seller.approve' | 'seller.reject' | 'seller.block' | 'seller.unblock' | 'seller.delete' | 'seller.restore' | 'seller.change_owner' | 'review.hide' | 'review.show' | 'promotion.create' | 'promotion.change' | 'seller.mark_payout';
     actorId?: string;
     actorLabel?: string;
     details: AuditDetailsBody;
@@ -384,7 +384,7 @@ export type AuditEventBody = {
      * The store's name, the account's address or the order's number at the time; absent once that account is deleted
      */
     resourceLabel?: string;
-    resourceType: 'account' | 'seller' | 'order' | 'offer_settings' | 'order_settings' | 'email_settings' | 'promotion';
+    resourceType: 'account' | 'seller' | 'order' | 'offer_settings' | 'order_settings' | 'email_settings' | 'promotion' | 'report_key';
 };
 
 export type AuditEventsOutputBody = {
@@ -500,6 +500,21 @@ export type CountsBody = {
      * Pages opened
      */
     views: number;
+};
+
+export type CreateReportKeyRequest = {
+    /**
+     * What the key is for, such as the bot that sends the daily report
+     */
+    name: string;
+};
+
+export type CreatedReportKeyOutputBody = {
+    /**
+     * The key, sent as Authorization: Bearer; shown only here, as only its SHA-256 is kept
+     */
+    key: string;
+    reportKey: ReportKeyBody;
 };
 
 export type DeleteAccountInputBody = {
@@ -1562,6 +1577,35 @@ export type ReportDayBody = {
     day: string;
 };
 
+export type ReportKeyBody = {
+    createdAt: string;
+    /**
+     * The address or username of the admin who made it; empty once that account is deleted
+     */
+    createdBy: string;
+    id: string;
+    /**
+     * When it was last used, to the hour; absent until it is
+     */
+    lastUsedAt?: string;
+    name: string;
+    /**
+     * The key's first eight characters, to tell it apart
+     */
+    prefix: string;
+    /**
+     * Absent while it works
+     */
+    revokedAt?: string;
+};
+
+export type ReportKeysOutputBody = {
+    /**
+     * Every report key, the newest first
+     */
+    items: Array<ReportKeyBody> | null;
+};
+
 export type ReportOrderProblemRequest = {
     kind: 'missing_item' | 'wrong_item' | 'poor_quality' | 'store_closed';
     /**
@@ -2415,7 +2459,7 @@ export type ListAuditEventsData = {
         /**
          * Keep these actions; every action when absent
          */
-        action?: Array<'offer_settings.change' | 'order_settings.change' | 'email_settings.change' | 'admin.grant' | 'admin.revoke' | 'seller.approve' | 'seller.reject' | 'seller.block' | 'seller.unblock' | 'seller.delete' | 'seller.restore' | 'seller.change_owner' | 'review.hide' | 'review.show' | 'promotion.create' | 'promotion.change' | 'seller.mark_payout'> | null;
+        action?: Array<'offer_settings.change' | 'order_settings.change' | 'email_settings.change' | 'admin.grant' | 'admin.revoke' | 'report_key.create' | 'report_key.revoke' | 'seller.approve' | 'seller.reject' | 'seller.block' | 'seller.unblock' | 'seller.delete' | 'seller.restore' | 'seller.change_owner' | 'review.hide' | 'review.show' | 'promotion.create' | 'promotion.change' | 'seller.mark_payout'> | null;
         /**
          * Keep one admin's actions
          */
@@ -3029,6 +3073,83 @@ export type ChangePromotionResponses = {
 };
 
 export type ChangePromotionResponse = ChangePromotionResponses[keyof ChangePromotionResponses];
+
+export type ListReportKeysData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/report-keys';
+};
+
+export type ListReportKeysErrors = {
+    /**
+     * Error
+     */
+    default: Problem;
+};
+
+export type ListReportKeysError = ListReportKeysErrors[keyof ListReportKeysErrors];
+
+export type ListReportKeysResponses = {
+    /**
+     * OK
+     */
+    200: ReportKeysOutputBody;
+};
+
+export type ListReportKeysResponse = ListReportKeysResponses[keyof ListReportKeysResponses];
+
+export type CreateReportKeyData = {
+    body: CreateReportKeyRequest;
+    path?: never;
+    query?: never;
+    url: '/admin/report-keys';
+};
+
+export type CreateReportKeyErrors = {
+    /**
+     * Error
+     */
+    default: Problem;
+};
+
+export type CreateReportKeyError = CreateReportKeyErrors[keyof CreateReportKeyErrors];
+
+export type CreateReportKeyResponses = {
+    /**
+     * Created
+     */
+    201: CreatedReportKeyOutputBody;
+};
+
+export type CreateReportKeyResponse = CreateReportKeyResponses[keyof CreateReportKeyResponses];
+
+export type RevokeReportKeyData = {
+    body?: never;
+    path: {
+        keyId: string;
+    };
+    query?: never;
+    url: '/admin/report-keys/{keyId}/revoke';
+};
+
+export type RevokeReportKeyErrors = {
+    /**
+     * Error
+     */
+    default: Problem;
+};
+
+export type RevokeReportKeyError = RevokeReportKeyErrors[keyof RevokeReportKeyErrors];
+
+export type RevokeReportKeyResponses = {
+    /**
+     * OK
+     */
+    200: ReportKeyBody;
+};
+
+export type RevokeReportKeyResponse = RevokeReportKeyResponses[keyof RevokeReportKeyResponses];
 
 export type GetReportData = {
     body?: never;
