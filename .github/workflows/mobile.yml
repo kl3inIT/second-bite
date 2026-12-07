@@ -2,6 +2,7 @@ name: Mobile
 
 on:
   push:
+    branches: [main]
     paths:
       - "mobile/**"
       # The API client is generated from the contract.
@@ -32,7 +33,7 @@ defaults:
 
 jobs:
   check:
-    name: Check
+    name: Analyze & Codegen
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -64,12 +65,29 @@ jobs:
         run: |
           flutter analyze --fatal-infos
           (cd packages/app_ui && flutter analyze --fatal-infos)
+
+  # Generated files (*.g.dart, *.freezed.dart, lib/l10n/gen) are committed, so Test runs in parallel with Analyze & Codegen.
+  test:
+    name: Test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version-file: mobile/pubspec.yaml
+          cache: true
+      - run: flutter pub get
+      - run: flutter pub get
+        working-directory: mobile/packages/app_ui
       - name: Test
         run: |
           flutter test
           (cd packages/app_ui && flutter test)
 
-  # The builds do not wait for Check: the three jobs run side by side, so a run takes as long as
+  # The builds do not wait for Analyze & Codegen or Test: the jobs run side by side, so a run takes as long as
   # the slowest of them.
   android:
     name: Android build
@@ -111,8 +129,10 @@ jobs:
       url: ${{ steps.apk.outputs.artifact-url }}
 
   # The browser preview is for the team only (docs/guidelines/mobile.md, Platforms).
+  # release.yml builds the preview image on main pushes; PRs build and upload the artifact for review.
   preview:
     name: Browser preview
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     outputs:
       url: ${{ steps.preview.outputs.artifact-url }}

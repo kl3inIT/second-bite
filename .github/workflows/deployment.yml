@@ -6,6 +6,7 @@ name: Deployment
 # interrupted, is killed or is refused (#271).
 "on":
   push:
+    branches: [main]
     paths:
       - "infrastructure/deployment/**"
       - "infrastructure/test/**"

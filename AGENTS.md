@@ -2,12 +2,15 @@
 
 ## Where to look
 
-- Product scope from the founder: the [requirements for the IT team](docs/brief/second-bite-app-requirements-it.md) (newest) and the [project brief](docs/brief/second-bite-project-brief.md); the sponsor's plan to 31 October is the [tracking sheet snapshot](docs/brief/2026-10-20-sponsor-tracking-sheet.md). What was said in the meetings and chats with them: the records under [docs/brief/meetings/](docs/brief/meetings/).
-- Intended outcomes and stable principles: [docs/vision.md](docs/vision.md); delivered, active and candidate work: [docs/roadmap.md](docs/roadmap.md).
-- Engineering rules for all code, whatever the language: [docs/conventions.md](docs/conventions.md); topic guidelines under [docs/guidelines/](docs/guidelines/).
-- What exists today: [ARCHITECTURE.md](ARCHITECTURE.md) and the module specs under `docs/specs/`.
-- Why a decision was made: accepted ADRs under `docs/decisions/`.
-- What the team studied before designing, with its sources: [docs/research/](docs/research/README.md).
+| Need | Read |
+| --- | --- |
+| System map & module dependency boundaries | [ARCHITECTURE.md](ARCHITECTURE.md) |
+| Cross-cutting runtime mechanics & invariants | [docs/internals/runtime-and-invariants.md](docs/internals/runtime-and-invariants.md) |
+| Module contracts & test matrices | `docs/specs/<module>.md`, `docs/tests/<module>.md` |
+| Engineering rules & topic guidelines | [docs/conventions.md](docs/conventions.md), [docs/guidelines/](docs/guidelines/) |
+| Operations & releases | [docs/runbooks/backend.md](docs/runbooks/backend.md), [docs/runbooks/ci-cd.md](docs/runbooks/ci-cd.md) |
+| Vision, roadmap & product brief | [docs/vision.md](docs/vision.md), [docs/roadmap.md](docs/roadmap.md), [docs/brief/](docs/brief/second-bite-app-requirements-it.md) |
+| Accepted decisions & prior research | `docs/decisions/`, [docs/research/](docs/research/README.md) |
 
 ## Area guides
 
@@ -25,6 +28,7 @@
 - A feature or a fix reaches `main` through a pull request, merged once its checks pass. A change that touches only documents (`docs/`, `AGENTS.md` and other Markdown) is the exception: push it to `main` at once.
 - The repository is public. Never write a password, token, private key, phone number, personal address or other secret or personal value to Git, documents, Linear, logs or command history; record only where a secret is managed ([data and security](docs/conventions.md#data-and-security)).
 - Write repository documents in English, and update them in the change that makes them true. A source kept as received stays in its own language.
+- Comments and living docs: default to no comment; write 1–4 line comments only for non-obvious invariants, external quirks, or `From:` references (never restate code, narrate diffs, or cite bare ticket IDs). Keep `ARCHITECTURE.md` as a concise system map and ownership boundary doc; do not append PR summaries, screen/route walkthroughs, or field/endpoint catalogs that can be read from code or `docs/specs/`.
 - Record an ADR only after the decision is accepted and implementation has started. ADRs are append-only; supersede one with a new ADR.
 - Clone repositories studied for reference into the git-ignored `.tmp/` folder; never commit them.
 
