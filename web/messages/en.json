@@ -1590,7 +1590,7 @@
     },
     "reportKeys": {
       "title": "Report keys",
-      "description": "A key lets a program read the report and its workbook without signing in, such as the bot that sends the report at 8 am. It can read or change nothing else.",
+      "description": "A key lets a program read the reports, the workbook and the shift report without signing in, such as the bot that sends the report at 8 am. It can read or change nothing else.",
       "list": "The report keys",
       "empty": {
         "title": "No key yet",

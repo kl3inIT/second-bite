@@ -1590,7 +1590,7 @@
     },
     "reportKeys": {
       "title": "Khóa báo cáo",
-      "description": "Một khóa cho phép một chương trình đọc báo cáo và file Excel của báo cáo mà không cần đăng nhập, như bot gửi báo cáo lúc 8 giờ sáng. Khóa không đọc hay sửa được gì khác.",
+      "description": "Một khóa cho phép một chương trình đọc báo cáo, file Excel của báo cáo và báo cáo theo ca mà không cần đăng nhập, như bot gửi báo cáo lúc 8 giờ sáng. Khóa không đọc hay sửa được gì khác.",
       "list": "Các khóa báo cáo",
       "empty": {
         "title": "Chưa có khóa nào",
