@@ -15,8 +15,8 @@ const AdminPrefix = "/admin"
 // caller who is not an admin before the request is read, so a customer never
 // learns how an admin operation validates its input. The service still checks
 // with RequireAdmin: the group keeps every admin route in one place, the
-// service decides. A report key passes for the report and its workbook only
-// (ReportKeyMay), whose services check RequireReportReader (#281).
+// service decides. A report key passes for the allowed report routes only
+// (ReportKeyMay), whose services check RequireReportReader (#281, #284).
 func NewAdminGroup(api huma.API) huma.API {
 	g := huma.NewGroup(api, AdminPrefix)
 

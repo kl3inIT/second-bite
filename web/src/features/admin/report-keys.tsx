@@ -55,7 +55,7 @@ const COPIED_MS = 2000;
 const MAX_NAME = 100;
 
 /**
- * The report keys (#281), a page of the settings: each key a program sends to read the report and its workbook,
+ * The report keys (#281, #284), a page of the settings: each key a program sends to read the reports, the workbook and the shift report,
  * listed by name and first characters, never by the key itself, which is shown once when it is made.
  */
 export function ReportKeys({ keys }: { keys: ReportKeyBody[] }) {

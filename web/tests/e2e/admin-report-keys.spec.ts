@@ -29,6 +29,11 @@ test.describe("the report keys", () => {
         .getByRole("navigation", { name: "Mục cài đặt" })
         .getByRole("link", { name: "Khóa báo cáo" }),
     ).toHaveAttribute("aria-current", "page");
+    await expect(
+      page.getByText(
+        "Một khóa cho phép một chương trình đọc báo cáo, file Excel của báo cáo và báo cáo theo ca mà không cần đăng nhập, như bot gửi báo cáo lúc 8 giờ sáng. Khóa không đọc hay sửa được gì khác.",
+      ),
+    ).toBeVisible();
     await expect(page.getByText("Chưa có khóa nào")).toBeVisible();
     await expectNoSeriousA11yViolations(page);
 
@@ -76,5 +81,21 @@ test.describe("the report keys", () => {
     await expect(row).toContainText("Đã thu hồi");
     await expect(row.getByRole("button", { name: "Thu hồi Bot báo cáo hằng ngày" })).toHaveCount(0);
     await page.screenshot({ path: testInfo.outputPath("report-key-revoked.png"), fullPage: true });
+  });
+
+  test("the English page names the shift report in the key description", async ({
+    page,
+  }, testInfo) => {
+    await signInAsAdmin(page, `report-keys-en.${testInfo.project.name}`);
+    await page.goto("/en/admin/settings/report-keys");
+
+    await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
+    await expect(
+      page.getByText(
+        "A key lets a program read the reports, the workbook and the shift report without signing in, such as the bot that sends the report at 8 am. It can read or change nothing else.",
+      ),
+    ).toBeVisible();
+    await expectNoSeriousA11yViolations(page);
+    await page.screenshot({ path: testInfo.outputPath("report-keys-en.png"), fullPage: true });
   });
 });

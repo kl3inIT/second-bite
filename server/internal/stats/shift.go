@@ -171,11 +171,12 @@ type ShiftReport struct {
 	Days         []ShiftDay
 }
 
-// ShiftReport reads the days of f for an admin, each cut into f's shifts. An
-// order and a post belong to the shift holding the start of their window; one
-// outside every shift is counted in its day alone.
+// ShiftReport reads the days of f for an admin, or for a report key (#284),
+// each cut into f's shifts. An order and a post belong to the shift holding
+// the start of their window; one outside every shift is counted in its day
+// alone.
 func (s *Service) ShiftReport(ctx context.Context, f ShiftFilter) (ShiftReport, error) {
-	if _, err := platform.RequireAdmin(ctx); err != nil {
+	if err := platform.RequireReportReader(ctx); err != nil {
 		return ShiftReport{}, err
 	}
 

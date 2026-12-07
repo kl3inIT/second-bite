@@ -37,12 +37,15 @@ func ReportKeyFrom(ctx context.Context) (ReportKey, bool) {
 }
 
 // reportKeyRoutes are the only routes a report key reaches: the report
-// (operation getReport) and its workbook (exportReportWorkbook), read with
-// GET and the parameters they take. It is an allow-list: a route added later,
+// (getReport), its workbook (exportReportWorkbook), the shift report
+// (getShiftReport) and its export (exportShiftReport), read with GET and the
+// parameters they take (#281, #284). It is an allow-list: a route added later,
 // and every other method, refuses a key until it is named here.
 var reportKeyRoutes = map[string]bool{
-	http.MethodGet + " " + AdminPrefix + "/reports":          true,
-	http.MethodGet + " " + AdminPrefix + "/reports/workbook": true,
+	http.MethodGet + " " + AdminPrefix + "/reports":              true,
+	http.MethodGet + " " + AdminPrefix + "/reports/workbook":     true,
+	http.MethodGet + " " + AdminPrefix + "/shift-reports":        true,
+	http.MethodGet + " " + AdminPrefix + "/shift-reports/export": true,
 }
 
 // ReportKeyMay tells whether a report key may call method on path, the path
@@ -51,15 +54,14 @@ func ReportKeyMay(method, path string) bool {
 	return reportKeyRoutes[method+" "+path]
 }
 
-// ErrReportKeyRefused refuses a report key on anything but the report and its
-// workbook.
+// ErrReportKeyRefused refuses a report key on anything outside reportKeyRoutes.
 var ErrReportKeyRefused = NewFailure("PLATFORM_REPORT_KEY_REFUSED", CategoryNotPermitted, Words{
-	VI: "Khóa báo cáo chỉ đọc được báo cáo và file Excel của báo cáo.",
-	EN: "A report key reads only the report and its workbook.",
+	VI: "Khóa báo cáo chỉ đọc được báo cáo, file Excel của báo cáo và báo cáo theo ca.",
+	EN: "A report key reads only the reports, the workbook and the shift report.",
 })
 
-// RequireReportReader passes an admin, or a report key, which reads the report
-// and its workbook: the one check of what those two operations read. Every
+// RequireReportReader passes an admin, or a report key, which reads the
+// allowed report routes: the one check of what those operations read. Every
 // other operation keeps RequireAdmin or RequireCaller, which a key never
 // passes.
 func RequireReportReader(ctx context.Context) error {

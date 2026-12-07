@@ -108,10 +108,10 @@ type AdminPage struct {
 }
 
 // ListForAdmins answers one page of every seller's orders matching f, to an
-// admin, the latest window first (SEC-135). Admins read orders and never act
-// for a seller.
+// admin, or to a report key through the shift report (#284), the latest window
+// first (SEC-135). Admins read orders and never act for a seller.
 func (s *Service) ListForAdmins(ctx context.Context, f AdminFilter) (AdminPage, error) {
-	if _, err := platform.RequireAdmin(ctx); err != nil {
+	if err := platform.RequireReportReader(ctx); err != nil {
 		return AdminPage{}, err
 	}
 

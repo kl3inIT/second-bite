@@ -75,10 +75,10 @@ func (s *Service) Authenticate(next http.Handler) http.Handler {
 	})
 }
 
-// authenticateReportKey lets a report key through to the report and its
-// workbook only, read with GET (platform.ReportKeyMay); anything else is
-// refused with 403 before it is routed, whatever it is (#281). An unknown or
-// revoked key is refused with 401 everywhere, as an unknown session token is.
+// authenticateReportKey lets a report key through to the allowed report routes
+// only, read with GET (platform.ReportKeyMay); anything else is refused with
+// 403 before it is routed, whatever it is (#281, #284). An unknown or revoked
+// key is refused with 401 everywhere, as an unknown session token is.
 func (s *Service) authenticateReportKey(w http.ResponseWriter, r *http.Request, next http.Handler, token string) {
 	key, err := s.findReportKey(r.Context(), token)
 	if err != nil {

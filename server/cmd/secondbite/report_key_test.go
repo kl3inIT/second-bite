@@ -1,13 +1,20 @@
 package main
 
 import (
+	"bytes"
 	"crypto/rand"
 	"encoding/base64"
+	"encoding/json"
 	"net/http"
+	"net/url"
+	"reflect"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/xuri/excelize/v2"
 )
 
 // reportKeyAdminEmail makes and revokes the report keys of its check.
@@ -54,8 +61,9 @@ func createReportKey(t *testing.T, svc service, admin http.Header, name string) 
 	return created
 }
 
-// checkReportKeys makes a report key as an admin, reads the report and its
-// workbook with it and nothing else, then revokes it (#281).
+// checkReportKeys makes a report key as an admin, reads the reports, the
+// workbook and the shift report with it and nothing else, then revokes it
+// (#281, #284).
 func checkReportKeys(t *testing.T, svc service) {
 	t.Helper()
 
@@ -95,7 +103,7 @@ func checkReportKeys(t *testing.T, svc service) {
 	}
 
 	withKey := bearer(key)
-	checkReportKeyReads(t, svc, withKey, id)
+	checkReportKeyReads(t, svc, admin, customer, withKey, id)
 	checkReportKeyRefusedElsewhere(t, svc, withKey)
 
 	checkReportKeyListed(t, svc, admin, id, key)
@@ -177,9 +185,9 @@ func checkReportKeyStoredHashed(t *testing.T, svc service, id, key string) {
 	}
 }
 
-// checkReportKeyReads reads the report and its workbook with the key, with
-// the parameters they take, and sees its last use move.
-func checkReportKeyReads(t *testing.T, svc service, withKey http.Header, id string) {
+// checkReportKeyReads reads the report, its workbook and the shift report with
+// the key, with the parameters they take, and sees its last use move.
+func checkReportKeyReads(t *testing.T, svc service, admin, customer, withKey http.Header, id string) {
 	t.Helper()
 
 	today := time.Now().In(time.FixedZone("ICT", 7*60*60))
@@ -198,6 +206,8 @@ func checkReportKeyReads(t *testing.T, svc service, withKey http.Header, id stri
 		t.Errorf("the workbook: %d %q, %d bytes", book.status, book.header.Get("Content-Type"), len(book.body))
 	}
 
+	checkKeyReadsShiftReport(t, svc, admin, customer, withKey, today)
+
 	if got := countRows(t, svc, "SELECT count(*) FROM identity_report_keys WHERE id = $1 AND last_used_at > now() - interval '1 minute'", id); got != 1 {
 		t.Error("the key's last use did not move when it was used")
 	}
@@ -211,16 +221,136 @@ func checkReportKeyReads(t *testing.T, svc service, withKey http.Header, id stri
 	}
 }
 
-// checkReportKeyRefusedElsewhere sends the key everywhere but the report and
-// its workbook: every other admin operation, the shift report that names
-// buyers, writes and other methods are refused with 403.
+// checkKeyReadsShiftReport places a synthetic order on a dedicated store,
+// reads today's shift report and its export with the key, and checks the
+// export matches the admin's and carries the buyer's name, phone and listed price.
+func checkKeyReadsShiftReport(t *testing.T, svc service, admin, customer, withKey http.Header, today time.Time) {
+	t.Helper()
+
+	owner := bearer(signIn(t, svc, "report.key.owner@example.com").Token)
+	sellerID, offerID := postedOfferOf(t, svc, owner, "Bếp Khóa Báo Cáo")
+
+	const (
+		buyerName  = "Khách Khóa Báo Cáo"
+		buyerPhone = "0900000084"
+	)
+
+	placing := customer.Clone()
+	placing.Set("Idempotency-Key", "report-key-shift-1-0123456789")
+
+	var placed orderResponse
+
+	send(t, http.MethodPost, svc.base+"/orders", placing, cart{
+		Lines: []cartLine{{offerID, 1}}, Name: buyerName, Phone: buyerPhone,
+	}).decode(t, http.StatusCreated, &placed)
+
+	day := today.Format(time.DateOnly)
+	shiftQuery := "?" + url.Values{
+		"since": {day}, "until": {day}, "sellerId": {sellerID},
+		"shift": {"00:00-12:00,Ca đầu", "12:00-24:00,Ca cuối"},
+	}.Encode()
+
+	var shift struct {
+		Days []struct {
+			Shifts []struct {
+				Orders []json.RawMessage `json:"orders"`
+			} `json:"shifts"`
+		} `json:"days"`
+	}
+
+	send(t, http.MethodGet, svc.base+"/admin/shift-reports"+shiftQuery, withKey, nil).decode(t, http.StatusOK, &shift)
+
+	if len(shift.Days) != 1 || len(shift.Days[0].Shifts) != 2 ||
+		len(shift.Days[0].Shifts[0].Orders)+len(shift.Days[0].Shifts[1].Orders) != 1 {
+		t.Errorf("the shift report: %+v, want one day with the synthetic order", shift)
+	}
+
+	keyShiftBook := send(t, http.MethodGet, svc.base+"/admin/shift-reports/export"+shiftQuery, withKey, nil)
+	if keyShiftBook.status != http.StatusOK || keyShiftBook.header.Get("Content-Type") != contentTypeXLSX || len(keyShiftBook.body) == 0 {
+		t.Fatalf("the shift workbook with a key: %d %q, %d bytes", keyShiftBook.status, keyShiftBook.header.Get("Content-Type"), len(keyShiftBook.body))
+	}
+
+	adminShiftBook := send(t, http.MethodGet, svc.base+"/admin/shift-reports/export"+shiftQuery, admin, nil)
+	if adminShiftBook.status != http.StatusOK || adminShiftBook.header.Get("Content-Type") != contentTypeXLSX {
+		t.Fatalf("the shift workbook as admin: %d %q", adminShiftBook.status, adminShiftBook.header.Get("Content-Type"))
+	}
+
+	if got, want := keyShiftBook.header.Get("Content-Disposition"), adminShiftBook.header.Get("Content-Disposition"); got != want {
+		t.Errorf("shift workbook disposition %q, want %q", got, want)
+	}
+
+	assertSameWorkbook(t, keyShiftBook.body, adminShiftBook.body, buyerName, buyerPhone, "30000")
+}
+
+// assertSameWorkbook verifies that two XLSX files have the same sheets and
+// cell values, and that every value in mustContain appears in some cell.
+func assertSameWorkbook(t *testing.T, got, want []byte, mustContain ...string) {
+	t.Helper()
+
+	gf, err := excelize.OpenReader(bytes.NewReader(got))
+	if err != nil {
+		t.Fatalf("opening the key's shift workbook: %v", err)
+	}
+	defer gf.Close() //nolint:errcheck // in-memory workbook
+
+	wf, err := excelize.OpenReader(bytes.NewReader(want))
+	if err != nil {
+		t.Fatalf("opening the admin's shift workbook: %v", err)
+	}
+	defer wf.Close() //nolint:errcheck // in-memory workbook
+
+	gotSheets, wantSheets := gf.GetSheetList(), wf.GetSheetList()
+	if !reflect.DeepEqual(gotSheets, wantSheets) {
+		t.Fatalf("shift workbook sheets %v, want %v", gotSheets, wantSheets)
+	}
+
+	seen := make(map[string]bool, len(mustContain))
+
+	for _, name := range wantSheets {
+		gotRows, err := gf.GetRows(name)
+		if err != nil {
+			t.Fatalf("reading sheet %q of key's shift workbook: %v", name, err)
+		}
+
+		wantRows, err := wf.GetRows(name)
+		if err != nil {
+			t.Fatalf("reading sheet %q of admin's shift workbook: %v", name, err)
+		}
+
+		if !reflect.DeepEqual(gotRows, wantRows) {
+			t.Errorf("sheet %q rows differ:\ngot:  %v\nwant: %v", name, gotRows, wantRows)
+		}
+
+		markCellsSeen(gotRows, mustContain, seen)
+	}
+
+	for _, needle := range mustContain {
+		if !seen[needle] {
+			t.Errorf("shift workbook is missing %q", needle)
+		}
+	}
+}
+
+// markCellsSeen records which needles appear as a cell value in rows.
+func markCellsSeen(rows [][]string, needles []string, seen map[string]bool) {
+	for _, row := range rows {
+		for _, needle := range needles {
+			if slices.Contains(row, needle) {
+				seen[needle] = true
+			}
+		}
+	}
+}
+
+// checkReportKeyRefusedElsewhere sends the key everywhere outside the
+// allow-list: every other admin operation, writes and other methods are
+// refused with 403.
 func checkReportKeyRefusedElsewhere(t *testing.T, svc service, withKey http.Header) {
 	t.Helper()
 
 	type call struct{ method, path string }
 
 	calls := []call{
-		{http.MethodGet, "/admin/shift-reports/export"},
 		{http.MethodGet, "/admin/reports/export"},
 		{http.MethodGet, "/admin/reports/csv"},
 		{http.MethodGet, "/admin/reports/analysis"},
@@ -232,10 +362,14 @@ func checkReportKeyRefusedElsewhere(t *testing.T, svc service, withKey http.Head
 		{http.MethodGet, "/accounts/me"},
 		{http.MethodGet, "/admin/reports/"},
 		{http.MethodPost, "/admin/reports"},
+		{http.MethodGet, "/admin/shift-reports/"},
+		{http.MethodPost, "/admin/shift-reports"},
 	}
 
 	for _, op := range adminOperations(t) {
-		if op.id != "getReport" && op.id != "exportReportWorkbook" {
+		switch op.id {
+		case "getReport", "exportReportWorkbook", "getShiftReport", "exportShiftReport":
+		default:
 			calls = append(calls, call{op.method, pathParam.ReplaceAllString(op.path, "0190a000-0000-7000-8000-000000000000")})
 		}
 	}
@@ -248,7 +382,9 @@ func checkReportKeyRefusedElsewhere(t *testing.T, svc service, withKey http.Head
 	}
 
 	// HEAD answers no body, only the status.
-	if head := send(t, http.MethodHead, svc.base+"/admin/reports", withKey, nil); head.status != http.StatusForbidden {
-		t.Errorf("HEAD /admin/reports with a report key: status %d, want 403", head.status)
+	for _, path := range []string{"/admin/reports", "/admin/shift-reports"} {
+		if head := send(t, http.MethodHead, svc.base+path, withKey, nil); head.status != http.StatusForbidden {
+			t.Errorf("HEAD %s with a report key: status %d, want 403", path, head.status)
+		}
 	}
 }
