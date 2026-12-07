@@ -4,9 +4,12 @@ import (
 	"bytes"
 	"crypto/rand"
 	"encoding/base64"
+	"encoding/json"
 	"net/http"
+	"net/url"
 	"reflect"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -100,7 +103,7 @@ func checkReportKeys(t *testing.T, svc service) {
 	}
 
 	withKey := bearer(key)
-	checkReportKeyReads(t, svc, admin, withKey, id)
+	checkReportKeyReads(t, svc, admin, customer, withKey, id)
 	checkReportKeyRefusedElsewhere(t, svc, withKey)
 
 	checkReportKeyListed(t, svc, admin, id, key)
@@ -184,7 +187,7 @@ func checkReportKeyStoredHashed(t *testing.T, svc service, id, key string) {
 
 // checkReportKeyReads reads the report, its workbook and the shift report with
 // the key, with the parameters they take, and sees its last use move.
-func checkReportKeyReads(t *testing.T, svc service, admin, withKey http.Header, id string) {
+func checkReportKeyReads(t *testing.T, svc service, admin, customer, withKey http.Header, id string) {
 	t.Helper()
 
 	today := time.Now().In(time.FixedZone("ICT", 7*60*60))
@@ -203,7 +206,7 @@ func checkReportKeyReads(t *testing.T, svc service, admin, withKey http.Header, 
 		t.Errorf("the workbook: %d %q, %d bytes", book.status, book.header.Get("Content-Type"), len(book.body))
 	}
 
-	checkKeyReadsShiftReport(t, svc, admin, withKey, today)
+	checkKeyReadsShiftReport(t, svc, admin, customer, withKey, today)
 
 	if got := countRows(t, svc, "SELECT count(*) FROM identity_report_keys WHERE id = $1 AND last_used_at > now() - interval '1 minute'", id); got != 1 {
 		t.Error("the key's last use did not move when it was used")
@@ -218,25 +221,48 @@ func checkReportKeyReads(t *testing.T, svc service, admin, withKey http.Header, 
 	}
 }
 
-// checkKeyReadsShiftReport reads the shift report and its export with the key
-// and compares the export with the admin's.
-func checkKeyReadsShiftReport(t *testing.T, svc service, admin, withKey http.Header, today time.Time) {
+// checkKeyReadsShiftReport places a synthetic order on a dedicated store,
+// reads today's shift report and its export with the key, and checks the
+// export matches the admin's and carries the buyer's name, phone and listed price.
+func checkKeyReadsShiftReport(t *testing.T, svc service, admin, customer, withKey http.Header, today time.Time) {
 	t.Helper()
 
-	// Use two past days so parallel checks placing orders for today cannot
-	// change the shift report between the admin's read and the key's.
-	shiftQuery := "?since=" + today.AddDate(0, 0, -2).Format(time.DateOnly) + "&until=" + today.AddDate(0, 0, -1).Format(time.DateOnly)
+	owner := bearer(signIn(t, svc, "report.key.owner@example.com").Token)
+	sellerID, offerID := postedOfferOf(t, svc, owner, "Bếp Khóa Báo Cáo")
+
+	const (
+		buyerName  = "Khách Khóa Báo Cáo"
+		buyerPhone = "0900000084"
+	)
+
+	placing := customer.Clone()
+	placing.Set("Idempotency-Key", "report-key-shift-1-0123456789")
+
+	var placed orderResponse
+
+	send(t, http.MethodPost, svc.base+"/orders", placing, cart{
+		Lines: []cartLine{{offerID, 1}}, Name: buyerName, Phone: buyerPhone,
+	}).decode(t, http.StatusCreated, &placed)
+
+	day := today.Format(time.DateOnly)
+	shiftQuery := "?" + url.Values{
+		"since": {day}, "until": {day}, "sellerId": {sellerID},
+		"shift": {"00:00-12:00,Ca đầu", "12:00-24:00,Ca cuối"},
+	}.Encode()
 
 	var shift struct {
 		Days []struct {
-			Day string `json:"day"`
+			Shifts []struct {
+				Orders []json.RawMessage `json:"orders"`
+			} `json:"shifts"`
 		} `json:"days"`
 	}
 
 	send(t, http.MethodGet, svc.base+"/admin/shift-reports"+shiftQuery, withKey, nil).decode(t, http.StatusOK, &shift)
 
-	if len(shift.Days) != 2 {
-		t.Errorf("the shift report: %d days, want the two asked", len(shift.Days))
+	if len(shift.Days) != 1 || len(shift.Days[0].Shifts) != 2 ||
+		len(shift.Days[0].Shifts[0].Orders)+len(shift.Days[0].Shifts[1].Orders) != 1 {
+		t.Errorf("the shift report: %+v, want one day with the synthetic order", shift)
 	}
 
 	keyShiftBook := send(t, http.MethodGet, svc.base+"/admin/shift-reports/export"+shiftQuery, withKey, nil)
@@ -253,12 +279,12 @@ func checkKeyReadsShiftReport(t *testing.T, svc service, admin, withKey http.Hea
 		t.Errorf("shift workbook disposition %q, want %q", got, want)
 	}
 
-	assertSameWorkbook(t, keyShiftBook.body, adminShiftBook.body)
+	assertSameWorkbook(t, keyShiftBook.body, adminShiftBook.body, buyerName, buyerPhone, "30000")
 }
 
 // assertSameWorkbook verifies that two XLSX files have the same sheets and
-// cell values.
-func assertSameWorkbook(t *testing.T, got, want []byte) {
+// cell values, and that every value in mustContain appears in some cell.
+func assertSameWorkbook(t *testing.T, got, want []byte, mustContain ...string) {
 	t.Helper()
 
 	gf, err := excelize.OpenReader(bytes.NewReader(got))
@@ -278,6 +304,8 @@ func assertSameWorkbook(t *testing.T, got, want []byte) {
 		t.Fatalf("shift workbook sheets %v, want %v", gotSheets, wantSheets)
 	}
 
+	seen := make(map[string]bool, len(mustContain))
+
 	for _, name := range wantSheets {
 		gotRows, err := gf.GetRows(name)
 		if err != nil {
@@ -291,6 +319,25 @@ func assertSameWorkbook(t *testing.T, got, want []byte) {
 
 		if !reflect.DeepEqual(gotRows, wantRows) {
 			t.Errorf("sheet %q rows differ:\ngot:  %v\nwant: %v", name, gotRows, wantRows)
+		}
+
+		markCellsSeen(gotRows, mustContain, seen)
+	}
+
+	for _, needle := range mustContain {
+		if !seen[needle] {
+			t.Errorf("shift workbook is missing %q", needle)
+		}
+	}
+}
+
+// markCellsSeen records which needles appear as a cell value in rows.
+func markCellsSeen(rows [][]string, needles []string, seen map[string]bool) {
+	for _, row := range rows {
+		for _, needle := range needles {
+			if slices.Contains(row, needle) {
+				seen[needle] = true
+			}
 		}
 	}
 }
