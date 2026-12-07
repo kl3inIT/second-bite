@@ -79,7 +79,7 @@ func TestService(t *testing.T) {
 		"the report counts a store's views, posts and orders":          checkReport,
 		"an offset, a page or an order key out of bounds is a 400":     checkBounds,
 		"one address asking too often is refused with a wait":          checkLimitsPerAddress,
-		"a report key reads the report and its workbook, nothing else": checkReportKeys,
+		"a report key reads the reports, workbook and shift report, nothing else": checkReportKeys,
 	}
 
 	// The checks run in parallel with one another; this group returns when
