@@ -124,4 +124,12 @@ var (
 		VI: "Đây là quản trị viên cuối cùng. Cấp quyền cho một người khác trước khi thu hồi.",
 		EN: "This is the last admin. Make someone else an admin before revoking.",
 	})
+	ErrReportKeyNameInvalid = platform.NewFailure("IDENTITY_REPORT_KEY_NAME_INVALID", platform.CategoryValidation, platform.Words{
+		VI: "Đặt tên cho khóa, tối đa 100 ký tự.",
+		EN: "Name the key, in at most 100 characters.",
+	})
+	ErrReportKeyNotFound = platform.NewFailure("IDENTITY_REPORT_KEY_NOT_FOUND", platform.CategoryNotFound, platform.Words{
+		VI: "Không tìm thấy khóa báo cáo này.",
+		EN: "The report key does not exist.",
+	})
 )

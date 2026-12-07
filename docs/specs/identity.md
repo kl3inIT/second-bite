@@ -25,12 +25,17 @@ Owns accounts and their role, emailed sign-in codes, Google sign-in, Sign in wit
 | `GET /admin/accounts/{accountId}` | Admins | `200` the account with its creation and when and how it last signed in |
 | `POST /admin/admins` `{email}` | Admins | `200` the account, an admin; created when the address has never signed in; again, the same, recording nothing |
 | `POST /admin/admins/{accountId}/revoke` | Admins, never for themselves | `200` the account, a customer; a customer again, the same; refused for the last admin |
+| `GET /admin/report-keys` | Admins | `200 {items}`: every report key, the newest first, with its name, first eight characters, maker, creation, last use and revocation; never the key (#281) |
+| `POST /admin/report-keys` `{name}` | Admins | `201 {key, reportKey}`, `Cache-Control: no-store`; the key is in this answer only |
+| `POST /admin/report-keys/{keyId}/revoke` | Admins | `200` the key, revoked; its next request answers 401; a revoked key again, the same, recording nothing |
 
 Published to other modules: `Account.Label` (the address, or the username when there is none), `Authenticate` (the middleware that sets the caller), `EnsureAccount` (an account for an address, created if absent), `Accounts` (accounts by identifier), `GrantAdmin`, `RevokeAdmin` and their command-line forms, `AccountDays` (the accounts created per day and those there are, for the admin's report, SEC-192), and the event `AccountDeletedEvent` (`identity.account_deleted`, the account's identifier only), which `seller`, `file` and `order` follow.
 
 Administrative commands: `secondbite admin grant EMAIL` makes an account an admin, creating it if needed; `secondbite admin revoke EMAIL` makes it a customer again, never the last admin.
 
 **Admins** (SEC-75). Changes of who is an admin are serialized by an advisory lock (`identity:admins`); a revoke counts the admins under it, so two admins revoking each other at once leave one. An admin cannot revoke themselves. Sessions are not ended: the role is read with the session on every request, so a revoked admin's next request is a customer's. Each grant and revoke is recorded in the audit trail with its source, `admin` or `command_line`; granting an admin or revoking a customer records nothing. Granting an address an unvouched Google link holds waits for its owner's code, as any gift by address does.
+
+**Report keys** (#281). An admin makes a report key by name in the settings, for a script with no person behind it, such as the bot that sends the daily report at 08:00. The key is `sbr_` and 32 random bytes in unpadded base64url, shown once in the answer that makes it; only its SHA-256 and its first eight characters are stored, as Plausible keeps a key's hash and prefix and Gitea a token's hash and last eight. It is sent as `Authorization: Bearer`, never as the cookie, and reads only the report and its workbook ([platform](platform.md#the-caller)). Its last use moves at most once an hour, as a session's does. Making and revoking a key are recorded in the audit trail; a revoked key is refused at its next request. A key has one fixed scope, no expiry, and no store owns one.
 
 ## Rules
 
@@ -75,6 +80,7 @@ Administrative commands: `secondbite admin grant EMAIL` makes an account an admi
 | `identity_accounts` | Address (unique, lower case, absent for an account made with a username), username (unique, absent for the others), password hash, role (`customer`, `admin`), display name, when and how it last signed in, its words folded for admins' search | Kept until its owner deletes it |
 | `identity_external_logins` | Provider (`google`, `apple`), subject (unique with the provider), account, the address when linked and whether the provider speaks for it, name and picture as last sent, Apple's refresh token sealed (`apple` only), when linked and last used | Deleted with the account, or by a sign-in with the emailed code when Google does not speak for its address |
 | `identity_sign_in_challenges` | Address, code hash, purpose (`sign_in` or `delete_account`), wrong guesses, expiry | Deleted when used, ended by a newer code, a day after it was sent, or with the address's account |
+| `identity_report_keys` | Name, the key's SHA-256 (unique), its first eight characters, the admin who made it, creation, last use, revocation (#281) | Kept: a key is revoked, never deleted; its maker is set to none when their account is deleted |
 | `identity_sessions` | Account, token hash, last use, expiry | Deleted on sign-out; expired ones when the account opens a new session, and every account's each day by the schedule `identity.purge_sessions` (SEC-167) |
 
 ## Failures
@@ -102,6 +108,8 @@ Administrative commands: `secondbite admin grant EMAIL` makes an account an admi
 | `IDENTITY_ACCOUNT_NOT_FOUND` | 404 | The account does not exist |
 | `IDENTITY_ADMIN_SELF` | 409 | An admin revokes their own account |
 | `IDENTITY_LAST_ADMIN` | 409 | The revoke would leave no admin |
+| `IDENTITY_REPORT_KEY_NAME_INVALID` | 400 | A report key's name empty once trimmed or longer than 100 characters |
+| `IDENTITY_REPORT_KEY_NOT_FOUND` | 404 | The report key does not exist |
 | `IDENTITY_CHALLENGE_GONE` | 410 | The code expired, was used or was ended by a newer one; also a code of the other purpose, or a deletion code of another address, so a challenge tells nothing of who asked for it |
 | `IDENTITY_CODE_ATTEMPTS_EXHAUSTED` | 410 | Five wrong guesses on this code |
 | `IDENTITY_CODE_LIMIT_EXCEEDED` | 429 | A limit per address; `Retry-After` gives the wait |

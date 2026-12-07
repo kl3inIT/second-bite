@@ -24,7 +24,8 @@ const cookieLifetime = 400 * 24 * time.Hour
 
 // Authenticate puts the caller of a request in its context. The session token
 // comes from "Authorization: Bearer <token>", or, without that header, from
-// the session cookie the web keeps.
+// the session cookie the web keeps. A Bearer token starting sbr_ is a report
+// key instead, which acts as no person (authenticateReportKey).
 //
 // A request with neither goes on anonymously. A Bearer token that is unknown,
 // ended or malformed is refused with 401, so a client learns at once that it
@@ -43,6 +44,12 @@ func (s *Service) Authenticate(next http.Handler) http.Handler {
 
 		if token == "" {
 			next.ServeHTTP(w, r)
+
+			return
+		}
+
+		if !fromCookie && strings.HasPrefix(token, platform.ReportKeyPrefix) {
+			s.authenticateReportKey(w, r, next, token)
 
 			return
 		}
@@ -66,6 +73,27 @@ func (s *Service) Authenticate(next http.Handler) http.Handler {
 			s.refuseSession(w, r, err)
 		}
 	})
+}
+
+// authenticateReportKey lets a report key through to the report and its
+// workbook only, read with GET (platform.ReportKeyMay); anything else is
+// refused with 403 before it is routed, whatever it is (#281). An unknown or
+// revoked key is refused with 401 everywhere, as an unknown session token is.
+func (s *Service) authenticateReportKey(w http.ResponseWriter, r *http.Request, next http.Handler, token string) {
+	key, err := s.findReportKey(r.Context(), token)
+	if err != nil {
+		s.refuseSession(w, r, err)
+
+		return
+	}
+
+	if !platform.ReportKeyMay(r.Method, r.URL.Path) {
+		platform.WriteFailure(w, r, platform.ErrReportKeyRefused)
+
+		return
+	}
+
+	next.ServeHTTP(w, r.WithContext(platform.WithReportKey(r.Context(), key)))
 }
 
 // sessionToken returns the request's session token and whether it came from

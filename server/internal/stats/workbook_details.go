@@ -15,7 +15,7 @@ import (
 
 type workbookDetails struct {
 	previous Report
-	reviews  order.ReviewPage
+	reviews  order.ReviewStats
 	feedback []seller.Feedback
 }
 
@@ -37,7 +37,7 @@ func (s *Service) workbookDetails(ctx context.Context, f ReportFilter) (workbook
 		id = *f.SellerID
 	}
 
-	reviews, err := s.orders.ListReviewsForAdmins(ctx, order.ReviewFilter{SellerID: id, ReviewedSince: &since, ReviewedUntil: &until, Page: 1, Size: 1})
+	reviews, err := s.orders.ReviewStatsForReports(ctx, order.ReviewFilter{SellerID: id, ReviewedSince: &since, ReviewedUntil: &until})
 	if err != nil {
 		return workbookDetails{}, err
 	}
@@ -149,7 +149,7 @@ func timeWorkbookRows(a Analysis) [][]any {
 		[]any{"1–3 giờ", lead.UnderThreeHours}, []any{"Trên 3 giờ", lead.OverThreeHours})
 }
 
-func qualityWorkbookRows(a Analysis, reviews order.ReviewPage) [][]any {
+func qualityWorkbookRows(a Analysis, reviews order.ReviewStats) [][]any {
 	average := any("–")
 	if reviews.Average != nil {
 		average = *reviews.Average

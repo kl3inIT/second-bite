@@ -640,6 +640,8 @@ components:
             - email_settings.change
             - admin.grant
             - admin.revoke
+            - report_key.create
+            - report_key.revoke
             - seller.approve
             - seller.reject
             - seller.block
@@ -678,6 +680,7 @@ components:
             - order_settings
             - email_settings
             - promotion
+            - report_key
           type: string
       required:
         - id
@@ -877,6 +880,29 @@ components:
         - discountOrders
         - gramsCollected
         - unitsWeighed
+      type: object
+    CreateReportKeyRequest:
+      additionalProperties: false
+      properties:
+        name:
+          description: What the key is for, such as the bot that sends the daily report
+          maxLength: 100
+          minLength: 1
+          type: string
+      required:
+        - name
+      type: object
+    CreatedReportKeyOutputBody:
+      additionalProperties: false
+      properties:
+        key:
+          description: "The key, sent as Authorization: Bearer; shown only here, as only its SHA-256 is kept"
+          type: string
+        reportKey:
+          $ref: "#/components/schemas/ReportKeyBody"
+      required:
+        - key
+        - reportKey
       type: object
     DeleteAccountInputBody:
       additionalProperties: false
@@ -2951,6 +2977,50 @@ components:
         - day
         - counts
       type: object
+    ReportKeyBody:
+      additionalProperties: false
+      properties:
+        createdAt:
+          format: date-time
+          type: string
+        createdBy:
+          description: The address or username of the admin who made it; empty once that account is deleted
+          type: string
+        id:
+          type: string
+        lastUsedAt:
+          description: When it was last used, to the hour; absent until it is
+          format: date-time
+          type: string
+        name:
+          type: string
+        prefix:
+          description: The key's first eight characters, to tell it apart
+          type: string
+        revokedAt:
+          description: Absent while it works
+          format: date-time
+          type: string
+      required:
+        - id
+        - name
+        - prefix
+        - createdBy
+        - createdAt
+      type: object
+    ReportKeysOutputBody:
+      additionalProperties: false
+      properties:
+        items:
+          description: Every report key, the newest first
+          items:
+            $ref: "#/components/schemas/ReportKeyBody"
+          type:
+            - array
+            - "null"
+      required:
+        - items
+      type: object
     ReportOrderProblemRequest:
       additionalProperties: false
       properties:
@@ -4276,6 +4346,8 @@ paths:
                 - email_settings.change
                 - admin.grant
                 - admin.revoke
+                - report_key.create
+                - report_key.revoke
                 - seller.approve
                 - seller.reject
                 - seller.block
@@ -5142,6 +5214,89 @@ paths:
         - bearer: []
         - cookie: []
       summary: Replace a promotion; recorded in the audit with what changed
+      tags:
+        - Admin
+  /admin/report-keys:
+    get:
+      operationId: listReportKeys
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportKeysOutputBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Error
+      security:
+        - bearer: []
+        - cookie: []
+      summary: Every report key, the newest first, without the keys themselves
+      tags:
+        - Admin
+    post:
+      description: "A report key, sent as Authorization: Bearer, reads GET /admin/reports and GET /admin/reports/workbook and nothing else; it acts as no person. The key is in this answer only."
+      operationId: createReportKey
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateReportKeyRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatedReportKeyOutputBody"
+          description: Created
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Error
+      security:
+        - bearer: []
+        - cookie: []
+      summary: Make a report key, shown once
+      tags:
+        - Admin
+  /admin/report-keys/{keyId}/revoke:
+    post:
+      description: Its next request is refused with 401. Revoking a revoked key changes nothing.
+      operationId: revokeReportKey
+      parameters:
+        - in: path
+          name: keyId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportKeyBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Error
+      security:
+        - bearer: []
+        - cookie: []
+      summary: Revoke a report key
       tags:
         - Admin
   /admin/reports:

@@ -12,6 +12,7 @@ Durable cross-cutting behaviors and non-obvious traps shared across `server/`, `
 
 - Three sign-in paths issue `Authorization: Bearer` session tokens: 6-digit emailed code (SMTP or Brevo; Mailpit in dev), Google, or username + password (argon2id, rate-limited per IP and username).
 - **Username-only account trap:** accounts created with a username have no email, cannot be made admin, change passwords using the old password, and delete using their password instead of an emailed code (`docs/specs/identity.md`).
+- **Report keys (#281):** a Bearer token starting `sbr_` is a report key, not a session; it reaches only `GET /admin/reports` and `GET /admin/reports/workbook` (allow-list `platform.ReportKeyMay`, checked before routing and by the admin group), gets 403 `PLATFORM_REPORT_KEY_REFUSED` everywhere else, and is kept apart from the caller so `RequireAdmin`/`RequireCaller` never pass it (`docs/specs/platform.md`).
 - **Admin safety:** an admin cannot revoke themselves, and the last admin cannot be revoked. Every admin action is written to `audit_events` in the same DB transaction as the mutation.
 - **Deletion cascade:** deleting an account removes the account, sessions, Google link, and address-bound emails synchronously, then fans out via the River transactional outbox so `seller` removes memberships/favourites (blocking owned sellers), `order` follows, and `file` removes unused photos.
 

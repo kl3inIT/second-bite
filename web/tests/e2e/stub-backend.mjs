@@ -4,7 +4,7 @@
 // tonight's prices and windows are made up. Adapted from BeyondPilot's
 // web/tests/e2e/stub-backend.mjs.
 import { AsyncLocalStorage } from "node:async_hooks";
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -3931,6 +3931,52 @@ async function emailSettingsRoutes(request, response, url) {
   return false;
 }
 
+// The report keys (#281): each admin's own, so tests running side by side never see each other's. A key is
+// shown once, when it is made; the list keeps its first eight characters.
+const reportKeysBy = new Map();
+
+async function reportKeyRoutes(request, response, url) {
+  if (!url.pathname.startsWith("/admin/report-keys")) return false;
+  const account = accounts.get(tokenOf(request));
+  if (account?.role !== "admin") return false;
+  if (!reportKeysBy.has(account.email)) reportKeysBy.set(account.email, []);
+  const keys = reportKeysBy.get(account.email);
+
+  if (request.method === "GET" && url.pathname === "/admin/report-keys") {
+    json(response, 200, { items: keys });
+    return true;
+  }
+  if (request.method === "POST" && url.pathname === "/admin/report-keys") {
+    const name = String((await readBody(request)).name ?? "").trim();
+    if (!name || name.length > 100) {
+      problem(response, 400, "IDENTITY_REPORT_KEY_NAME_INVALID");
+      return true;
+    }
+    const key = `sbr_${randomBytes(32).toString("base64url")}`;
+    const made = {
+      id: randomUUID(),
+      name,
+      prefix: key.slice(0, 8),
+      createdBy: account.email,
+      createdAt: new Date().toISOString(),
+    };
+    keys.unshift(made);
+    json(response, 201, { key, reportKey: made }, { "cache-control": "no-store" });
+    return true;
+  }
+  const revoke = /^\/admin\/report-keys\/([\w-]+)\/revoke$/.exec(url.pathname);
+  if (request.method === "POST" && revoke) {
+    const found = keys.find((k) => k.id === revoke[1]);
+    if (!found) problem(response, 404, "IDENTITY_REPORT_KEY_NOT_FOUND");
+    else {
+      found.revokedAt ??= new Date().toISOString();
+      json(response, 200, found);
+    }
+    return true;
+  }
+  return false;
+}
+
 // Web Push (SEC-25): the server's public key, a P-256 point made for the stub, and the subscriptions browsers
 // give, which a test reads back from /__stub/push/subscriptions.
 const PUSH_PUBLIC_KEY =
@@ -4022,6 +4068,7 @@ async function answer(request, response) {
   if (await sellerRoutes(request, response, url)) return;
   if (await emailSettingsRoutes(request, response, url)) return;
   if (await orderLimitRoutes(request, response, url)) return;
+  if (await reportKeyRoutes(request, response, url)) return;
   if (await adminRoutes(request, response, url)) return;
   if (await ordersApi(request, response, url)) return;
   const photoMatch = /^\/photos\/([\w-]+)\/(400|1600)\.jpg$/.exec(url.pathname);

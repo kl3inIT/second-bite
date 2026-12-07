@@ -150,9 +150,10 @@ type storeDay struct {
 
 // Report reads the numbers of f for an admin. The views are this module's;
 // the posts, the orders and the stores' names are asked of their modules.
-// With a store chosen, the views are those of its page and its dishes'.
+// With a store chosen, the views are those of its page and its dishes'. A
+// report key reads it too (#281).
 func (s *Service) Report(ctx context.Context, f ReportFilter) (Report, error) {
-	if _, err := platform.RequireAdmin(ctx); err != nil {
+	if err := platform.RequireReportReader(ctx); err != nil {
 		return Report{}, err
 	}
 

@@ -26,53 +26,61 @@ enum Action {
   @JsonValue('admin.revoke')
   undefined4('admin.revoke'),
 
+  /// Incorrect name has been replaced. Original name: `report_key.create`.
+  @JsonValue('report_key.create')
+  undefined5('report_key.create'),
+
+  /// Incorrect name has been replaced. Original name: `report_key.revoke`.
+  @JsonValue('report_key.revoke')
+  undefined6('report_key.revoke'),
+
   /// Incorrect name has been replaced. Original name: `seller.approve`.
   @JsonValue('seller.approve')
-  undefined5('seller.approve'),
+  undefined7('seller.approve'),
 
   /// Incorrect name has been replaced. Original name: `seller.reject`.
   @JsonValue('seller.reject')
-  undefined6('seller.reject'),
+  undefined8('seller.reject'),
 
   /// Incorrect name has been replaced. Original name: `seller.block`.
   @JsonValue('seller.block')
-  undefined7('seller.block'),
+  undefined9('seller.block'),
 
   /// Incorrect name has been replaced. Original name: `seller.unblock`.
   @JsonValue('seller.unblock')
-  undefined8('seller.unblock'),
+  undefined10('seller.unblock'),
 
   /// Incorrect name has been replaced. Original name: `seller.delete`.
   @JsonValue('seller.delete')
-  undefined9('seller.delete'),
+  undefined11('seller.delete'),
 
   /// Incorrect name has been replaced. Original name: `seller.restore`.
   @JsonValue('seller.restore')
-  undefined10('seller.restore'),
+  undefined12('seller.restore'),
 
   /// Incorrect name has been replaced. Original name: `seller.change_owner`.
   @JsonValue('seller.change_owner')
-  undefined11('seller.change_owner'),
+  undefined13('seller.change_owner'),
 
   /// Incorrect name has been replaced. Original name: `review.hide`.
   @JsonValue('review.hide')
-  undefined12('review.hide'),
+  undefined14('review.hide'),
 
   /// Incorrect name has been replaced. Original name: `review.show`.
   @JsonValue('review.show')
-  undefined13('review.show'),
+  undefined15('review.show'),
 
   /// Incorrect name has been replaced. Original name: `promotion.create`.
   @JsonValue('promotion.create')
-  undefined14('promotion.create'),
+  undefined16('promotion.create'),
 
   /// Incorrect name has been replaced. Original name: `promotion.change`.
   @JsonValue('promotion.change')
-  undefined15('promotion.change'),
+  undefined17('promotion.change'),
 
   /// Incorrect name has been replaced. Original name: `seller.mark_payout`.
   @JsonValue('seller.mark_payout')
-  undefined16('seller.mark_payout'),
+  undefined18('seller.mark_payout'),
 
   /// Default value for all unparsed values, allows backward compatibility when adding new values on the backend.
   $unknown(null);

@@ -19,6 +19,8 @@ import '../models/analysis_output_body.dart';
 import '../models/audit_events_output_body.dart';
 import '../models/block_seller_request.dart';
 import '../models/change_seller_owner_request.dart';
+import '../models/create_report_key_request.dart';
+import '../models/created_report_key_output_body.dart';
 import '../models/delete_seller_request.dart';
 import '../models/email_settings_body.dart';
 import '../models/feedback_output_body.dart';
@@ -36,6 +38,8 @@ import '../models/promotion_body.dart';
 import '../models/promotion_input_body.dart';
 import '../models/record_body.dart';
 import '../models/reject_seller_request.dart';
+import '../models/report_key_body.dart';
+import '../models/report_keys_output_body.dart';
 import '../models/report_output_body.dart';
 import '../models/role.dart';
 import '../models/save_email_settings_input_body.dart';
@@ -336,6 +340,24 @@ abstract class AdminClient {
     @Path('promotionId') required String promotionId,
     @Body() required PromotionInputBody body,
   });
+
+  /// Every report key, the newest first, without the keys themselves
+  @GET('/admin/report-keys')
+  Future<ReportKeysOutputBody> listReportKeys();
+
+  /// Make a report key, shown once.
+  ///
+  /// A report key, sent as Authorization: Bearer, reads GET /admin/reports and GET /admin/reports/workbook and nothing else; it acts as no person. The key is in this answer only.
+  @POST('/admin/report-keys')
+  Future<CreatedReportKeyOutputBody> createReportKey({
+    @Body() required CreateReportKeyRequest body,
+  });
+
+  /// Revoke a report key.
+  ///
+  /// Its next request is refused with 401. Revoking a revoked key changes nothing.
+  @POST('/admin/report-keys/{keyId}/revoke')
+  Future<ReportKeyBody> revokeReportKey({@Path('keyId') required String keyId});
 
   /// The prototype's numbers per day and store: pages opened, posts and orders.
   ///

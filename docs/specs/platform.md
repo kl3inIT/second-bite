@@ -45,6 +45,7 @@ Failures the platform answers itself:
 | `PLATFORM_AUTHENTICATION_REQUIRED` | 401 | An operation that needs a caller is called without one |
 | `PLATFORM_ADMIN_REQUIRED` | 403 | An admin operation is called by someone else |
 | `PLATFORM_CROSS_ORIGIN_REFUSED` | 403 | A change of state authenticated by the session cookie comes from another origin |
+| `PLATFORM_REPORT_KEY_REFUSED` | 403 | A report key is sent to anything but `GET /admin/reports` and `GET /admin/reports/workbook` (#281) |
 | `PLATFORM_VERSION_REQUIRED` | 400 | A change that needs the version read comes without `If-Match`, or without `If-None-Match: *` for what does not exist yet |
 | `PLATFORM_CHANGED_SINCE_READ` | 412 | `If-Match` names a version that is no longer the current one, or none; or `If-None-Match: *` asks for something that exists already |
 | `PLATFORM_ROUTE_NOT_FOUND` | 404 | No route matches the path |
@@ -57,12 +58,15 @@ Failures the platform answers itself:
 - A change of state (any method but `GET`, `HEAD` and `OPTIONS`) authenticated by the cookie must come from the same origin, judged by `Sec-Fetch-Site` and `Origin` with Go's `http.CrossOriginProtection`; a request without those headers, such as the web's server, passes.
 - The contract declares both schemes, `bearer` and `cookie`; an operation that needs a caller lists either (`platform.SignedIn`), one open to anyone lists none as well (`platform.MaybeSignedIn`).
 - A module reads the caller through `platform.CallerFrom`, `RequireCaller` and `RequireAdmin`, so it authorizes without depending on `identity`.
+- **Report keys** (#281). A Bearer token starting `sbr_` is a report key, made by an admin for a script with no person behind it, such as the bot that sends the daily report ([identity](identity.md#operations)). `identity` looks it up in its keys, not its sessions; an unknown or revoked key answers 401 `IDENTITY_SESSION_INVALID`, as an unknown session token does. A known key reaches exactly two routes, `GET /admin/reports` (`getReport`) and `GET /admin/reports/workbook` (`exportReportWorkbook`), with the parameters they take: every other path and method, routed or not, answers 403 `PLATFORM_REPORT_KEY_REFUSED` before it is routed. The routes are an allow-list in `platform.ReportKeyMay`; a route added later refuses keys until it is named there.
+  - A key acts as no person. It is kept in the request's context as `platform.ReportKey`, apart from the caller, so `CallerFrom` finds no caller, `RequireAdmin` never passes it, and `RequireCaller` answers it `PLATFORM_REPORT_KEY_REFUSED`.
+  - The admin group lets it through for those two operations only, and what they read checks `platform.RequireReportReader` (an admin or a key): the report and the analysis of `stats`, the review counts of `order` (`ReviewStatsForReports`, without the reviews) and the stores' feedback of `seller`. `GET /admin/shift-reports/export`, which names buyers and their phone numbers, is never reachable with a key, and a test proves it.
 - Roles are `customer` and `admin`.
 
 ## Versions
 
 - A setting kept in one row is changed only at the version read (SEC-75). Its read answers `ETag`, a strong tag of the row's `updated_at` in microseconds (`platform.ETag`). A save requires `If-Match` with that tag. The service locks the row, compares, and answers 412 `PLATFORM_CHANGED_SINCE_READ` when someone saved since. A weak tag, `*` or several tags name no version. Where the row may not exist yet, `If-None-Match: *` saves the first one, and answers 412 when someone saved it since (`platform.ErrVersionRequired` when neither header comes).
-- Every admin operation is registered on the group `platform.NewAdminGroup` returns, under `/admin` (SEC-75). The group tags it `Admin`, documents that it needs a session, and refuses anyone but an admin before the request is read: 401 `PLATFORM_AUTHENTICATION_REQUIRED` signed out, 403 `PLATFORM_ADMIN_REQUIRED` otherwise. The service checks `RequireAdmin` as well. A test calls every operation under `/admin` both ways.
+- Every admin operation is registered on the group `platform.NewAdminGroup` returns, under `/admin` (SEC-75). The group tags it `Admin`, documents that it needs a session, and refuses anyone but an admin before the request is read: 401 `PLATFORM_AUTHENTICATION_REQUIRED` signed out, 403 `PLATFORM_ADMIN_REQUIRED` otherwise. The service checks `RequireAdmin` as well. A test calls every operation under `/admin` both ways. A report key passes the group for the report and its workbook only (above).
 
 ## Events between modules
 

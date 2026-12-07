@@ -12,13 +12,15 @@ System map and ownership boundaries for what is implemented today. Intended outc
 
 For cross-cutting auth, deletion cascade, guest order cookie, WebSocket/Web Push, and indexing invariants, see [docs/internals/runtime-and-invariants.md](docs/internals/runtime-and-invariants.md).
 
+A script with no person behind it, such as the bot that sends the daily report, reads `GET /admin/reports` and `GET /admin/reports/workbook`, and nothing else, with a report key an admin made in the settings: a Bearer token starting `sbr_`, shown once, kept only as its SHA-256; it acts as no person and never passes an admin check ([platform](docs/specs/platform.md#the-caller), [identity](docs/specs/identity.md#operations)).
+
 ## Code and capability boundaries
 
 Modules live under `server/internal/`; each root package is that module's published API.
 
 | Module | Owns | Published API |
 | --- | --- | --- |
-| [`identity`](docs/specs/identity.md) | Accounts & roles (`customer`, `admin`), sign-in codes, Google links, username/password credentials, sessions (`identity_*`) | `Service`, `Authenticate` middleware, `AccountDays`, `AccountDeletedEvent` |
+| [`identity`](docs/specs/identity.md) | Accounts & roles (`customer`, `admin`), sign-in codes, Google links, username/password credentials, sessions, report keys (`identity_*`) | `Service`, `Authenticate` middleware, `AccountDays`, `AccountDeletedEvent` |
 | [`seller`](docs/specs/seller.md) | Sellers, moderation status & history, soft delete, owners/staff, customer favourites, store feedback (`seller_*`) | `Service`, `Publishing`, `Publics`, `Blocked`, `IsActiveIn` |
 | [`offer`](docs/specs/offer.md) | Surplus offers, seller dish catalogs, global offer settings (`offer_*`) | `Service` |
 | [`order`](docs/specs/order.md) | Orders, status transitions, reviews, problem reports, order chat, live tickets, reminders, promotions & store payouts (`order_*`) | `Service` |
@@ -27,7 +29,7 @@ Modules live under `server/internal/`; each root package is that module's publis
 | [`stats`](docs/specs/stats.md) | Daily page views with rotating visitor salt and admin reports (`stats_*`) | None (HTTP endpoints only; reads from `identity`, `offer`, `order`, `seller`) |
 | [`notification`](docs/specs/notification.md) | Admin-configured email delivery (SMTP/Brevo), email log, Web Push subscriptions & VAPID dispatch (`notification_*`) | `Service` (email, settings, `QueuePush`) |
 
-`internal/platform` is shared technical infrastructure, not a domain module ([`docs/specs/platform.md`](docs/specs/platform.md)). It carries request caller helpers (`platform.CallerFrom`, `RequireCaller`, `RequireAdmin`) so modules authorize without depending on `identity`.
+`internal/platform` is shared technical infrastructure, not a domain module ([`docs/specs/platform.md`](docs/specs/platform.md)). It carries request caller helpers (`platform.CallerFrom`, `RequireCaller`, `RequireAdmin`) and the report key a script may send instead (`platform.ReportKeyFrom`, `ReportKeyMay`, `RequireReportReader`), so modules authorize without depending on `identity`.
 
 ### Allowed module dependencies
 
