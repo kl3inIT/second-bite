@@ -203,6 +203,26 @@ func checkReportKeyReads(t *testing.T, svc service, admin, withKey http.Header, 
 		t.Errorf("the workbook: %d %q, %d bytes", book.status, book.header.Get("Content-Type"), len(book.body))
 	}
 
+	checkKeyReadsShiftReport(t, svc, admin, withKey, today)
+
+	if got := countRows(t, svc, "SELECT count(*) FROM identity_report_keys WHERE id = $1 AND last_used_at > now() - interval '1 minute'", id); got != 1 {
+		t.Error("the key's last use did not move when it was used")
+	}
+
+	// The last use moves at most once an hour, as a session's does.
+	execSQL(t, svc, "UPDATE identity_report_keys SET last_used_at = now() - interval '2 hours' WHERE id = $1", id)
+	send(t, http.MethodGet, svc.base+"/admin/reports", withKey, nil).decode(t, http.StatusOK, &r)
+
+	if got := countRows(t, svc, "SELECT count(*) FROM identity_report_keys WHERE id = $1 AND last_used_at > now() - interval '1 minute'", id); got != 1 {
+		t.Error("the key's last use, two hours old, did not move when it was used")
+	}
+}
+
+// checkKeyReadsShiftReport reads the shift report and its export with the key
+// and compares the export with the admin's.
+func checkKeyReadsShiftReport(t *testing.T, svc service, admin, withKey http.Header, today time.Time) {
+	t.Helper()
+
 	// Use two past days so parallel checks placing orders for today cannot
 	// change the shift report between the admin's read and the key's.
 	shiftQuery := "?since=" + today.AddDate(0, 0, -2).Format(time.DateOnly) + "&until=" + today.AddDate(0, 0, -1).Format(time.DateOnly)
@@ -234,18 +254,6 @@ func checkReportKeyReads(t *testing.T, svc service, admin, withKey http.Header, 
 	}
 
 	assertSameWorkbook(t, keyShiftBook.body, adminShiftBook.body)
-
-	if got := countRows(t, svc, "SELECT count(*) FROM identity_report_keys WHERE id = $1 AND last_used_at > now() - interval '1 minute'", id); got != 1 {
-		t.Error("the key's last use did not move when it was used")
-	}
-
-	// The last use moves at most once an hour, as a session's does.
-	execSQL(t, svc, "UPDATE identity_report_keys SET last_used_at = now() - interval '2 hours' WHERE id = $1", id)
-	send(t, http.MethodGet, svc.base+"/admin/reports", withKey, nil).decode(t, http.StatusOK, &r)
-
-	if got := countRows(t, svc, "SELECT count(*) FROM identity_report_keys WHERE id = $1 AND last_used_at > now() - interval '1 minute'", id); got != 1 {
-		t.Error("the key's last use, two hours old, did not move when it was used")
-	}
 }
 
 // assertSameWorkbook verifies that two XLSX files have the same sheets and
