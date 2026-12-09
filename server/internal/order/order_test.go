@@ -53,6 +53,8 @@ func TestOrder(t *testing.T) {
 		"who reads an order":                         testWhoReadsAnOrder,
 		"cancelling until the order is ready":        testCancelUntilReady,
 		"handing over":                               testHandOver,
+		"staff hand over after the window":           testLateHandOver,
+		"a late hand-over has an end":                testLateHandOverEnds,
 		"a collected order is rated once":            testRateOnce,
 		"staff refuse an order":                      testStaffRefuse,
 		"expiry is read from the window":             testExpiryReadFromTheWindow,
@@ -218,12 +220,14 @@ func (f fixture) unitsLeft(owner context.Context, t *testing.T, offerID uuid.UUI
 	return o.UnitsLeft
 }
 
-// shift moves an order's window by d, as time passing would.
+// shift moves an order's window, and when it was collected, by d, as time
+// passing would.
 func (f fixture) shift(t *testing.T, orderID uuid.UUID, d time.Duration) {
 	t.Helper()
 
 	if _, err := f.pool.Exec(t.Context(),
-		`UPDATE order_orders SET window_start = window_start + $2::interval, window_end = window_end + $2::interval WHERE id = $1`,
+		`UPDATE order_orders SET window_start = window_start + $2::interval, window_end = window_end + $2::interval,
+		     collected_at = collected_at + $2::interval WHERE id = $1`,
 		orderID, d.String()); err != nil {
 		t.Fatal(err)
 	}
@@ -952,9 +956,6 @@ func testExpiryReadFromTheWindow(t *testing.T, f fixture) {
 	if err != nil || expired.Status != order.StatusExpired {
 		t.Fatalf("after the window: %+v, %v", expired, err)
 	}
-
-	_, err = f.orders.HandOver(owner, o.ID)
-	mustFail(t, "handing over once expired", err, order.ErrTransitionNotAllowed)
 
 	_, err = f.orders.Ready(owner, o.ID)
 	mustFail(t, "ready once expired", err, order.ErrTransitionNotAllowed)

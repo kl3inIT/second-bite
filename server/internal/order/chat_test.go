@@ -663,6 +663,11 @@ func testEveryChangeNotifies(t *testing.T, f fixture) {
 	step(ended, "expired", 1, "expiry", func() error { return f.orders.ExpireEnded(t.Context()) })
 	h.await(t, shopTopic, "expired", 1, "expiry, for the seller")
 
+	// Handed over after its window, and taken back to expired (#286).
+	step(ended, "collected", 1, "handing over late", func() error { _, err := f.orders.HandOver(sc.staff, ended.ID); return err })
+	h.await(t, shopTopic, "collected", 2, "handing over late, for the seller")
+	step(ended, "expired", 2, "taking a late hand-over back", func() error { _, err := f.orders.Reopen(sc.staff, ended.ID); return err })
+
 	// A change that fails sends nothing: only the order placed after it is heard.
 	before := h.count(shopTopic, "confirmed")
 
