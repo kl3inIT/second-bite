@@ -50,7 +50,8 @@ function useOrderAction() {
 
 /**
  * "Đã giao": hands the order over and leaves `undo` in the list's address, which raises the toast with "Hoàn tác"
- * (Figma Q5d). From an order's own page the list it returns to is `listPath`; from the list it is the page itself.
+ * (Figma Q5d). From an order's own page the list it returns to is `listPath`, with its day; from the list it is the
+ * page itself.
  */
 function useHandOver(orderId: string, listPath?: string) {
   const pathname = usePathname();
@@ -61,11 +62,9 @@ function useHandOver(orderId: string, listPath?: string) {
     run(
       () => handOverOrder({ path: { orderId } }),
       () => {
-        const query = Object.fromEntries(new URLSearchParams(window.location.search));
-        router.replace(
-          { pathname: listPath ?? pathname, query: { ...query, undo: orderId } },
-          { scroll: false },
-        );
+        const [path, search] = listPath ? listPath.split("?") : [pathname, window.location.search];
+        const query = Object.fromEntries(new URLSearchParams(search));
+        router.replace({ pathname: path, query: { ...query, undo: orderId } }, { scroll: false });
       },
     );
 

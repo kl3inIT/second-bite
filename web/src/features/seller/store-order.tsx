@@ -182,7 +182,7 @@ export async function StoreOrder({
           </div>
           <div className="flex flex-col gap-3 lg:col-span-2">
             <StoreProblem order={order} />
-            <Next order={order} list={`/stores/${sellerId}/orders`} />
+            <Next order={order} list={list} />
             <ChatEntry
               order={order}
               side="seller"
