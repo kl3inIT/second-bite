@@ -263,6 +263,28 @@ test.describe("the order tab of a store", () => {
     await expect(late.getByRole("button", { name: "Xác nhận đã giao" })).toBeVisible();
   });
 
+  // #286: confirmed from the page of an order of an earlier day, the list it returns to is that day's, where the
+  // order is and "Hoàn tác" takes it back.
+  test("confirms from its page an order of yesterday handed over late, and takes it back", async ({
+    page,
+  }, testInfo) => {
+    const store = await storeNamed(page, "homqua", testInfo, "Tiệm có đơn hôm qua");
+    const yesterday = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(
+      new Date(Date.now() - 86_400_000),
+    );
+    await page.goto(`/vi/stores/${store}/orders?day=${yesterday}&tab=cancelled`);
+
+    const late = row(page, "Đỗ Hạnh · 0966000111");
+    await (await hydrated(late.getByRole("link"))).first().click();
+    await expect(page).toHaveURL(new RegExp(`/vi/stores/${store}/orders/or-10-`));
+    await (await hydrated(page.getByRole("button", { name: "Xác nhận đã giao" }))).click();
+
+    await expect(page).toHaveURL(new RegExp(`/vi/stores/${store}/orders\\?day=${yesterday}&undo=`));
+    await expect(page.getByText("Đã giao cho Đỗ Hạnh")).toBeVisible();
+    await page.getByRole("button", { name: "Hoàn tác" }).click();
+    await expect(page.getByRole("link", { name: "Đã hủy · 1" })).toBeVisible();
+  });
+
   // Figma Q5p (SEC-165): an order whose customer deleted their account says so, with no phone to copy or show.
   test("shows a customer who deleted their account without a name or phone", async ({
     page,
