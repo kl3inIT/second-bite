@@ -1145,6 +1145,10 @@ export type OrderBody = {
      * What a promotion took off when the order was placed; Second Bite pays it back to the seller
      */
     discountVnd: number;
+    /**
+     * To the seller's people: until when the expired order may still be handed over, two days after its window; none otherwise
+     */
+    handOverUntil?: string;
     id: string;
     lines: Array<OrderLineBody>;
     /**

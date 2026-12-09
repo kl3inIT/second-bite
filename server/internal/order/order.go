@@ -127,6 +127,9 @@ type Order struct {
 	Problem *Problem
 	// CanReportProblem tells whether its customer may still report a problem.
 	CanReportProblem bool
+	// HandOverUntil is, to the seller's people, until when an expired order
+	// may still be handed over; none otherwise.
+	HandOverUntil *time.Time
 	// UnreadMessages is how many messages of its chat the reader has not read:
 	// from the seller for the customer, from the customer for the seller's
 	// people. None for admins, who do not read chats.
@@ -236,6 +239,10 @@ func (s *Service) Get(ctx context.Context, id uuid.UUID, access string) (Order, 
 
 // readBy returns o with the unread messages of the side reading it.
 func (s *Service) readBy(ctx context.Context, o Order, side Side) (Order, error) {
+	if side == SideSeller {
+		o.HandOverUntil = s.handOverUntil(o)
+	}
+
 	orders := []Order{o}
 	if err := s.withUnread(ctx, orders, side); err != nil {
 		return Order{}, err
@@ -346,6 +353,10 @@ func (s *Service) OfSeller(ctx context.Context, sellerID uuid.UUID, day time.Tim
 	if member.MyRole != "" {
 		if err := s.withUnread(ctx, orders, SideSeller); err != nil {
 			return nil, err
+		}
+
+		for i := range orders {
+			orders[i].HandOverUntil = s.handOverUntil(orders[i])
 		}
 	}
 

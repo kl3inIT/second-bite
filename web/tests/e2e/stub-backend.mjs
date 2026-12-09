@@ -1003,10 +1003,14 @@ function sellerReviewsFor(seller, stars) {
  * A store's orders (SEC-78, SEC-102), as GET /sellers/{id}/orders answers for today: a store named "Tiệm có đơn"
  * has three being prepared, one marked ready, one handed over and one cancelled by its customer (Figma Q5, Q5h,
  * Q5i, Q5e, Q5f); one named "Tiệm có khách đã xoá" has one handed over to a customer who has since deleted their
- * account (Figma Q5p, SEC-165); any other starts empty.
- * The windows run from an hour ago to three hours on, so none reads as expired.
+ * account (Figma Q5p, SEC-165); one named "Tiệm có đơn hết giờ" has one whose window ended an hour ago, which its
+ * staff may still confirm handed over for two days (#286); one named "Tiệm có đơn hôm qua" has one of yesterday
+ * evening that ended expired, listed on yesterday only; any other starts empty.
+ * The windows run from an hour ago to three hours on, so none reads as expired but that one.
  */
 const sellerOrdersBy = new Map();
+const YESTERDAYS_STORE = "Tiệm có đơn hôm qua";
+const yesterday = () => vietnamDay.format(new Date(Date.now() - 86_400_000));
 
 function sellerOrdersFor(seller) {
   if (!sellerOrdersBy.has(seller.id)) {
@@ -1123,7 +1127,25 @@ function sellerOrdersFor(seller) {
                   ],
                 }),
               ]
-            : [],
+            : seller.name === "Tiệm có đơn hết giờ"
+              ? [
+                  order(9, "expired", "Bùi Mai", "0977111333", "Xôi thập cẩm", "hộp", 1, 30000, {
+                    windowStart: new Date(Date.now() - 3 * 3_600_000).toISOString(),
+                    windowEnd: new Date(Date.now() - 3_600_000).toISOString(),
+                    handOverUntil: new Date(Date.now() + 47 * 3_600_000).toISOString(),
+                  }),
+                ]
+              : seller.name === YESTERDAYS_STORE
+                ? [
+                    order(10, "expired", "Đỗ Hạnh", "0966000111", "Bánh cuốn", "suất", 1, 25000, {
+                      windowStart: vietnamTime(yesterday(), 18, 0),
+                      windowEnd: vietnamTime(yesterday(), 20, 0),
+                      handOverUntil: new Date(
+                        Date.parse(vietnamTime(yesterday(), 20, 0)) + 48 * 3_600_000,
+                      ).toISOString(),
+                    }),
+                  ]
+                : [],
     );
   }
   return sellerOrdersBy.get(seller.id);
@@ -1147,12 +1169,16 @@ async function staffOrderAction(request, response, mine, id, action) {
     return;
   }
   const open = order.status === "confirmed" || order.status === "ready";
+  // Handed over after its window: taken back to expired, and handed over late again (#286).
+  const late = order.status === "collected" && order.collectedAt >= order.windowEnd;
+  const lateUntil = new Date(Date.parse(order.windowEnd) + 48 * 3_600_000).toISOString();
   if (action === "reopen") {
     if (order.status !== "collected" && order.status !== "refused") {
       problem(response, 409, "ORDER_TRANSITION_NOT_ALLOWED");
       return;
     }
-    order.status = "confirmed";
+    order.status = late ? "expired" : "confirmed";
+    if (late) order.handOverUntil = lateUntil;
     delete order.readyAt;
     delete order.collectedAt;
     delete order.collectedBy;
@@ -1161,6 +1187,11 @@ async function staffOrderAction(request, response, mine, id, action) {
     delete order.refuseNote;
   } else if (action === "hand-over" && order.status === "collected") {
     // Collected already, by staff or confirmed by its customer: answered as it is.
+  } else if (action === "hand-over" && order.handOverUntil > new Date().toISOString()) {
+    order.status = "collected";
+    order.collectedAt = new Date().toISOString();
+    order.collectedBy = "seller";
+    delete order.handOverUntil;
   } else if (!open) {
     problem(response, 409, "ORDER_TRANSITION_NOT_ALLOWED");
     return;
@@ -1662,12 +1693,11 @@ async function sellerRoutes(request, response, url) {
       problem(response, 404, "SELLER_NOT_FOUND");
       return true;
     }
-    // The stub keeps the orders of today only; any other day is empty.
-    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(
-      new Date(),
-    );
+    // The stub lists a store's orders on one day, today but for the store of yesterday's; any other day is empty.
+    const today = vietnamDay.format(new Date());
+    const listed = seller.name === YESTERDAYS_STORE ? yesterday() : today;
     const day = url.searchParams.get("day") || today;
-    json(response, 200, { orders: day === today ? sellerOrdersFor(seller) : [] });
+    json(response, 200, { orders: day === listed ? sellerOrdersFor(seller) : [] });
     return true;
   }
   if (await storeMemberRoutes(request, response, url, email, mine)) return true;

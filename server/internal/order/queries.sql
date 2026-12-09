@@ -148,9 +148,10 @@ UPDATE order_orders SET state = 'collected', collected_at = now(), collected_by 
 UPDATE order_orders SET state = 'cancelled', cancelled_at = now(), cancel_reason = @cancel_reason WHERE id = @id;
 
 -- name: MarkReopened :exec
--- Takes a hand-over or a refusal back: the order is open again.
+-- Takes a hand-over or a refusal back: the order is open again, or expired again when it was handed over after its
+-- window.
 UPDATE order_orders
-SET state = 'confirmed', ready_at = NULL, collected_at = NULL, collected_by = NULL, refused_at = NULL, refuse_reason = NULL,
+SET state = @state, ready_at = NULL, collected_at = NULL, collected_by = NULL, refused_at = NULL, refuse_reason = NULL,
     refuse_note = ''
 WHERE id = @id;
 
@@ -591,8 +592,8 @@ FROM order_problems WHERE order_id = ANY (@order_ids::uuid[]);
 
 -- name: SellerHasOrdersToFinish :one
 -- Whether the seller may still hand over an order or open one again: one still
--- to collect, handed over or refused, whose window is not over. An order whose
--- window is over is expired as reads read it, and none can be reopened.
+-- to collect, handed over or refused, whose window is not over. A seller being
+-- deleted is not held for the late hand-over of an order that expired.
 SELECT EXISTS (
     SELECT 1 FROM order_orders
     WHERE seller_id = @seller_id AND state IN ('confirmed', 'ready', 'collected', 'refused') AND window_end > now()

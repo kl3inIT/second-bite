@@ -223,6 +223,68 @@ test.describe("the order tab of a store", () => {
     await expect(row(page, "Lê Thu Hà · 0905111222")).toBeVisible();
   });
 
+  // #286: staff who gave the food over but pressed nothing before the window ran out still confirm it, from the
+  // cancelled tab or the order's own page, and "Hoàn tác" returns it to the cancelled tab.
+  test("confirms an expired order handed over late, and takes it back", async ({
+    page,
+  }, testInfo) => {
+    const store = await storeNamed(page, "muon", testInfo, "Tiệm có đơn hết giờ");
+    await page.goto(`/vi/stores/${store}/orders?tab=cancelled`);
+
+    const late = row(page, "Bùi Mai · 0977111333");
+    await expect(late).toContainText(
+      /Hết giờ nhận · vẫn xác nhận đã giao được đến \d\d:\d\d \d\d\/\d\d/,
+    );
+    await expect(late.getByRole("button", { name: "Xác nhận đã giao" })).toBeVisible();
+    await expectNoSeriousA11yViolations(page);
+    await page.screenshot({ path: testInfo.outputPath("late-cancelled-tab.png"), fullPage: true });
+
+    await (await hydrated(late.getByRole("link"))).first().click();
+    await expect(page).toHaveURL(new RegExp(`/vi/stores/${store}/orders/or-9-`));
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Quá giờ nhận");
+    // The list stays mounted, hidden, behind the order's page: only the page's own line is visible.
+    await expect(
+      page.getByText(/^Hết giờ nhận · vẫn xác nhận đã giao được đến/).filter({ visible: true }),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "Xác nhận đã giao" })).toBeVisible();
+    await expectNoSeriousA11yViolations(page);
+    await page.screenshot({ path: testInfo.outputPath("late-order-page.png"), fullPage: true });
+
+    await page.goto(`/vi/stores/${store}/orders?tab=cancelled`);
+    await (await hydrated(late.getByRole("button", { name: "Xác nhận đã giao" }))).click();
+    await expect(page.getByText("Đã giao cho Bùi Mai")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Đã giao · 1" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Đã hủy · 0" })).toBeVisible();
+    await expect(late).toHaveCount(0);
+    await page.screenshot({ path: testInfo.outputPath("late-handed-over.png"), fullPage: true });
+
+    await page.getByRole("button", { name: "Hoàn tác" }).click();
+    await expect(page.getByRole("link", { name: "Đã hủy · 1" })).toBeVisible();
+    await expect(late.getByRole("button", { name: "Xác nhận đã giao" })).toBeVisible();
+  });
+
+  // #286: confirmed from the page of an order of an earlier day, the list it returns to is that day's, where the
+  // order is and "Hoàn tác" takes it back.
+  test("confirms from its page an order of yesterday handed over late, and takes it back", async ({
+    page,
+  }, testInfo) => {
+    const store = await storeNamed(page, "homqua", testInfo, "Tiệm có đơn hôm qua");
+    const yesterday = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(
+      new Date(Date.now() - 86_400_000),
+    );
+    await page.goto(`/vi/stores/${store}/orders?day=${yesterday}&tab=cancelled`);
+
+    const late = row(page, "Đỗ Hạnh · 0966000111");
+    await (await hydrated(late.getByRole("link"))).first().click();
+    await expect(page).toHaveURL(new RegExp(`/vi/stores/${store}/orders/or-10-`));
+    await (await hydrated(page.getByRole("button", { name: "Xác nhận đã giao" }))).click();
+
+    await expect(page).toHaveURL(new RegExp(`/vi/stores/${store}/orders\\?day=${yesterday}&undo=`));
+    await expect(page.getByText("Đã giao cho Đỗ Hạnh")).toBeVisible();
+    await page.getByRole("button", { name: "Hoàn tác" }).click();
+    await expect(page.getByRole("link", { name: "Đã hủy · 1" })).toBeVisible();
+  });
+
   // Figma Q5p (SEC-165): an order whose customer deleted their account says so, with no phone to copy or show.
   test("shows a customer who deleted their account without a name or phone", async ({
     page,

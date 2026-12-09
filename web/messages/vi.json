@@ -1069,6 +1069,7 @@
     "copied": "Đã sao chép số điện thoại.",
     "markReady": "Báo sẵn sàng",
     "deliver": "Đã giao",
+    "confirmLate": "Xác nhận đã giao",
     "cancel": "Hủy đơn",
     "reopen": "Hoàn tác",
     "deliveredTo": "Đã giao cho {name}",
@@ -1088,7 +1089,8 @@
       "customer": "Khách tự hủy trên trang người dùng",
       "expired": "Quá giờ nhận",
       "reason": "Lý do: {reason}",
-      "note": "Lý do: {reason} · {note}"
+      "note": "Lý do: {reason} · {note}",
+      "lateUntil": "Hết giờ nhận · vẫn xác nhận đã giao được đến {time}"
     },
     "cancelDialog": {
       "title": "Hủy đơn của {name}?",
@@ -1133,7 +1135,8 @@
         "preparing": "Món xong thì báo cho khách đến nhận.",
         "ready": "Giao món khi khách đến quầy.",
         "undoTitle": "Nhầm tay?",
-        "undoBody": "Mở lại đơn để làm tiếp."
+        "undoBody": "Mở lại đơn để làm tiếp.",
+        "late": "Đã đưa món cho khách mà chưa bấm \"Đã giao\"? Xác nhận để báo cáo và lịch sử của khách đúng."
       },
       "collect": "Thu của khách",
       "instead": "thay vì {total}",

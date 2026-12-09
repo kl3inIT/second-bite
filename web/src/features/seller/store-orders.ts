@@ -57,6 +57,16 @@ export function endedBecause(
   }
 }
 
+/** "21:45 11/12": until when an expired order may still be confirmed handed over, which may be a later day. */
+export function lateUntil(
+  at: string,
+  format: { dateTime: (value: Date, name: "time" | "dayOfMonth" | "monthOfYear") => string },
+): string {
+  const when = new Date(at);
+  const day = `${format.dateTime(when, "dayOfMonth")}/${format.dateTime(when, "monthOfYear")}`;
+  return `${format.dateTime(when, "time")} ${day}`;
+}
+
 /** What the seller collected in cash: the total of the orders handed over. */
 export function deliveredTotal(orders: readonly OrderBody[]): number {
   return orders.reduce((sum, order) => sum + order.totalVnd, 0);

@@ -66,6 +66,9 @@ abstract class OrderBody with _$OrderBody {
     /// Who confirmed the collection: the seller's people, who handed it over, or its customer; none until collected
     OrderBodyCollectedBy? collectedBy,
 
+    /// To the seller's people: until when the expired order may still be handed over, two days after its window; none otherwise
+    DateTime? handOverUntil,
+
     /// Messages its chat holds, with unreadMessages; none for admins
     int? messageCount,
 

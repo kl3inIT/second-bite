@@ -84,6 +84,7 @@ type orderBody struct {
 	CanReview        bool                `json:"canReview"              doc:"The order is collected and was never rated, so its customer may rate it"`
 	Problem          *problemBody        `json:"problem,omitempty"      doc:"What its customer reported went wrong, with the store's answer; none until reported (SEC-84)"`
 	CanReportProblem bool                `json:"canReportProblem"       doc:"The order is collected or expired, within two days, and no problem was reported yet"`
+	HandOverUntil    *time.Time          `json:"handOverUntil,omitempty" doc:"To the seller's people: until when the expired order may still be handed over, two days after its window; none otherwise"`
 	Unread           *int                `json:"unreadMessages,omitempty" doc:"Messages of its chat the reader has not read: from the seller for the customer, from the customer for the seller's people; none for admins"`
 	Messages         *int                `json:"messageCount,omitempty" doc:"Messages its chat holds, with unreadMessages; none for admins"`
 	Access           string              `json:"access,omitempty"       doc:"To its customer: proves the order is theirs without signing in, sent back as Order-Access"`
@@ -145,7 +146,7 @@ func toBody(o Order) orderBody {
 		CancelReason: o.CancelReason, RefuseReason: o.RefuseReason, RefuseNote: o.RefuseNote,
 		CheckoutID: o.CheckoutID, CustomerName: o.Contact.Name, CustomerPhone: o.Contact.Phone, Review: review, Access: o.Access,
 		CanReview: o.Status == StatusCollected && !o.Reviewed,
-		Problem:   problem, CanReportProblem: o.CanReportProblem,
+		Problem:   problem, CanReportProblem: o.CanReportProblem, HandOverUntil: o.HandOverUntil,
 		Unread: o.UnreadMessages, Messages: o.MessageCount,
 	}
 }

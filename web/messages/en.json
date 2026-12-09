@@ -1069,6 +1069,7 @@
     "copied": "Phone number copied.",
     "markReady": "Mark ready",
     "deliver": "Delivered",
+    "confirmLate": "Confirm handed over",
     "cancel": "Cancel order",
     "reopen": "Undo",
     "deliveredTo": "Delivered to {name}",
@@ -1088,7 +1089,8 @@
       "customer": "Cancelled by the customer on the customer site",
       "expired": "Collection time ran out",
       "reason": "Reason: {reason}",
-      "note": "Reason: {reason} · {note}"
+      "note": "Reason: {reason} · {note}",
+      "lateUntil": "Pickup time ran out · can still be confirmed handed over until {time}"
     },
     "cancelDialog": {
       "title": "Cancel {name}'s order?",
@@ -1133,7 +1135,8 @@
         "preparing": "When the dish is done, tell the customer to come.",
         "ready": "Hand the dish over when the customer is at the counter.",
         "undoTitle": "A mistake?",
-        "undoBody": "Open the order again to carry on."
+        "undoBody": "Open the order again to carry on.",
+        "late": "Handed the food over without pressing \"Delivered\"? Confirm it so the reports and the customer's history are right."
       },
       "collect": "Collect from the customer",
       "instead": "instead of {total}",

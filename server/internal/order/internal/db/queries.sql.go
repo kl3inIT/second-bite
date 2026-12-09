@@ -1584,14 +1584,20 @@ func (q *Queries) MarkRefused(ctx context.Context, arg MarkRefusedParams) error 
 
 const markReopened = `-- name: MarkReopened :exec
 UPDATE order_orders
-SET state = 'confirmed', ready_at = NULL, collected_at = NULL, collected_by = NULL, refused_at = NULL, refuse_reason = NULL,
+SET state = $1, ready_at = NULL, collected_at = NULL, collected_by = NULL, refused_at = NULL, refuse_reason = NULL,
     refuse_note = ''
-WHERE id = $1
+WHERE id = $2
 `
 
-// Takes a hand-over or a refusal back: the order is open again.
-func (q *Queries) MarkReopened(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.Exec(ctx, markReopened, id)
+type MarkReopenedParams struct {
+	State string
+	ID    uuid.UUID
+}
+
+// Takes a hand-over or a refusal back: the order is open again, or expired again when it was handed over after its
+// window.
+func (q *Queries) MarkReopened(ctx context.Context, arg MarkReopenedParams) error {
+	_, err := q.db.Exec(ctx, markReopened, arg.State, arg.ID)
 	return err
 }
 
@@ -2985,8 +2991,8 @@ SELECT EXISTS (
 `
 
 // Whether the seller may still hand over an order or open one again: one still
-// to collect, handed over or refused, whose window is not over. An order whose
-// window is over is expired as reads read it, and none can be reopened.
+// to collect, handed over or refused, whose window is not over. A seller being
+// deleted is not held for the late hand-over of an order that expired.
 func (q *Queries) SellerHasOrdersToFinish(ctx context.Context, sellerID uuid.UUID) (bool, error) {
 	row := q.db.QueryRow(ctx, sellerHasOrdersToFinish, sellerID)
 	var exists bool

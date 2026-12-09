@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 
 import { UnreadPill } from "@/components/unread-pill";
 import { formatCost } from "@/features/offers/format";
@@ -9,20 +9,22 @@ import { Link } from "@/i18n/navigation";
 import { photoUrl } from "@/lib/api/photo";
 
 import { CopyPhoneButton } from "./copy-phone-button";
-import { OrderActions, ReopenButton } from "./order-actions";
-import { endedBecause, type OrderTab, unitsOf } from "./store-orders";
+import { LateHandOverButton, OrderActions, ReopenButton } from "./order-actions";
+import { endedBecause, lateUntil, type OrderTab, unitsOf } from "./store-orders";
 import { customerOf } from "@/features/orders/order";
 
 // One order of a store (Figma Q5, Q5e, Q5f): the dish and who holds it with their phone to copy, the units in
 // the dish's own unit, the amount to collect at the counter, and what the seller can do with it. The row leads to
 // the order's own page (Figma Q5j, Q5k); its buttons and the phone's copy stay above that link. In the cancelled
-// tab a line says why it ended. A customer's own cancelling, and a window that ran out, are not taken back.
+// tab a line says why it ended. A customer's own cancelling, and a window that ran out, are not taken back; an order
+// whose window ran out may still be confirmed handed over while the server allows it.
 export async function OrderRow({ order, tab }: { order: OrderBody; tab: OrderTab }) {
   const free = (await getTranslations("Price"))("free");
   const cost = (amount: number) => formatCost(amount, free);
-  const [t, orders] = await Promise.all([
+  const [t, orders, format] = await Promise.all([
     getTranslations("StoreOrders"),
     getTranslations("Orders"),
+    getFormatter(),
   ]);
   const customer = customerOf(order, orders("customerGone"));
   const [first] = order.lines;
@@ -34,7 +36,9 @@ export async function OrderRow({ order, tab }: { order: OrderBody; tab: OrderTab
 
   const why = endedBecause(order);
   let ended: string | undefined;
-  if (why === "customer" || why === "expired") ended = t(`ended.${why}`);
+  if (order.handOverUntil)
+    ended = t("ended.lateUntil", { time: lateUntil(order.handOverUntil, format) });
+  else if (why === "customer" || why === "expired") ended = t(`ended.${why}`);
   else if (why) {
     ended = order.refuseNote
       ? t("ended.note", { reason: t(`reason.${why}`), note: order.refuseNote })
@@ -104,6 +108,7 @@ export async function OrderRow({ order, tab }: { order: OrderBody; tab: OrderTab
       {tab === "cancelled" && why !== "customer" && why !== "expired" && (
         <ReopenButton orderId={order.id} />
       )}
+      {tab === "cancelled" && order.handOverUntil && <LateHandOverButton orderId={order.id} />}
     </li>
   );
 }

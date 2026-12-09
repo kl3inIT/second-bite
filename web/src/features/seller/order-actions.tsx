@@ -48,6 +48,29 @@ function useOrderAction() {
   return { pending, failed, run, router };
 }
 
+/**
+ * "Đã giao": hands the order over and leaves `undo` in the list's address, which raises the toast with "Hoàn tác"
+ * (Figma Q5d). From an order's own page the list it returns to is `listPath`, with its day; from the list it is the
+ * page itself.
+ */
+function useHandOver(orderId: string, listPath?: string) {
+  const pathname = usePathname();
+  const action = useOrderAction();
+  const { run, router } = action;
+
+  const handOver = () =>
+    run(
+      () => handOverOrder({ path: { orderId } }),
+      () => {
+        const [path, search] = listPath ? listPath.split("?") : [pathname, window.location.search];
+        const query = Object.fromEntries(new URLSearchParams(search));
+        router.replace({ pathname: path, query: { ...query, undo: orderId } }, { scroll: false });
+      },
+    );
+
+  return { ...action, handOver };
+}
+
 function Failed({ failed }: { failed: Failure }) {
   const t = useTranslations("StoreOrders");
   return <FailureAlert failure={failed} fallback={t("failed")} />;
@@ -73,8 +96,7 @@ export function OrderActions({
   fill?: boolean;
 }) {
   const t = useTranslations("StoreOrders");
-  const pathname = usePathname();
-  const { pending, failed, run, router } = useOrderAction();
+  const { pending, failed, run, handOver } = useHandOver(orderId, listPath);
   const [asking, setAsking] = useState(false);
 
   return (
@@ -109,18 +131,7 @@ export function OrderActions({
             type="button"
             className={cn("max-md:flex-1", fill && "flex-1")}
             disabled={pending}
-            onClick={() =>
-              run(
-                () => handOverOrder({ path: { orderId } }),
-                () => {
-                  const query = Object.fromEntries(new URLSearchParams(window.location.search));
-                  router.replace(
-                    { pathname: listPath ?? pathname, query: { ...query, undo: orderId } },
-                    { scroll: false },
-                  );
-                },
-              )
-            }
+            onClick={handOver}
           >
             {pending && <Spinner data-icon="inline-start" />}
             {t("deliver")}
@@ -263,6 +274,36 @@ function CancelOrderForm({
         </form.Subscribe>
       </form.AppForm>
     </form>
+  );
+}
+
+// "Xác nhận đã giao" on an order whose window ran out while the server still takes a late hand-over
+// (`handOverUntil`): staff who gave the food over but did not press "Đã giao" in time confirm it, as "Đã giao" does.
+export function LateHandOverButton({
+  orderId,
+  listPath,
+  fill,
+}: {
+  orderId: string;
+  listPath?: string;
+  fill?: boolean;
+}) {
+  const t = useTranslations("StoreOrders");
+  const { pending, failed, handOver } = useHandOver(orderId, listPath);
+
+  return (
+    <div
+      className={cn(
+        "relative z-10 flex flex-col items-end gap-2 max-md:w-full max-md:items-stretch",
+        fill && "w-full items-stretch",
+      )}
+    >
+      <Button type="button" disabled={pending} onClick={handOver}>
+        {pending && <Spinner data-icon="inline-start" />}
+        {t("confirmLate")}
+      </Button>
+      {failed && <Failed failed={failed} />}
+    </div>
   );
 }
 
