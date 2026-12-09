@@ -36,6 +36,9 @@ _OrderBody _$OrderBodyFromJson(Map<String, dynamic> json) => _OrderBody(
   collectedBy: json['collectedBy'] == null
       ? null
       : OrderBodyCollectedBy.fromJson(json['collectedBy'] as String),
+  handOverUntil: json['handOverUntil'] == null
+      ? null
+      : DateTime.parse(json['handOverUntil'] as String),
   messageCount: (json['messageCount'] as num?)?.toInt(),
   problem: json['problem'] == null
       ? null
@@ -82,6 +85,7 @@ Map<String, dynamic> _$OrderBodyToJson(_OrderBody instance) =>
       'cancelledAt': instance.cancelledAt?.toIso8601String(),
       'collectedAt': instance.collectedAt?.toIso8601String(),
       'collectedBy': _$OrderBodyCollectedByEnumMap[instance.collectedBy],
+      'handOverUntil': instance.handOverUntil?.toIso8601String(),
       'messageCount': instance.messageCount,
       'problem': instance.problem,
       'promotion': instance.promotion,
