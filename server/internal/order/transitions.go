@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"slices"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
@@ -111,9 +112,11 @@ func (s *Service) Ready(ctx context.Context, id uuid.UUID) (Order, error) {
 }
 
 // HandOver hands an order over within its window, once staff have matched the
-// collector to it by its QR code or by the name and phone number on it. An
-// order already collected, by staff or confirmed by its customer, is answered
-// as it is.
+// collector to it by its QR code or by the name and phone number on it, or
+// later, for staff who handed it over but pressed "Đã giao" after the window:
+// an order that expired is handed over until handOverGrace after its window.
+// An order already collected, by staff or confirmed by its customer, is
+// answered as it is.
 func (s *Service) HandOver(ctx context.Context, id uuid.UUID) (Order, error) {
 	caller, err := s.staffOf(ctx, id)
 	if err != nil {
@@ -170,14 +173,37 @@ func (s *Service) Collect(ctx context.Context, id uuid.UUID, access string) (Ord
 	return s.Get(ctx, id, access)
 }
 
+// handOverGrace is how long after its window an order that expired may still
+// be handed over by staff, and a late hand-over taken back: as long as its
+// customer may report a problem with it.
+const handOverGrace = problemGrace
+
+// handOverUntil is when staff can no longer hand o over late: handOverGrace
+// after its window, for an order that expired. None for an order in any other
+// state, or once that time has passed.
+func (s *Service) handOverUntil(o Order) *time.Time {
+	if o.Status != StatusExpired {
+		return nil
+	}
+
+	until := o.WindowEnd.Add(handOverGrace)
+	if !s.now().Before(until) {
+		return nil
+	}
+
+	return &until
+}
+
 // collect ends o as collected, confirmed by side, in the transaction that
-// locked it: still open and its window opened, it records one event and tells
-// the sockets following it and its seller's orders. An order already collected
-// is left as it is and collect answers false.
+// locked it: still open and its window opened, or expired and handed over late
+// by the seller's people, it records one event and tells the sockets following
+// it and its seller's orders. An order already collected is left as it is and
+// collect answers false.
 func (s *Service) collect(ctx context.Context, q *db.Queries, tx pgx.Tx, o Order, by Side, who uuid.NullUUID) (bool, error) {
 	switch {
 	case o.Status == StatusCollected:
 		return false, nil
+	case by == SideSeller && s.handOverUntil(o) != nil:
 	case !o.Status.open():
 		return false, ErrTransitionNotAllowed
 	case s.now().Before(o.WindowStart):
@@ -197,8 +223,9 @@ func (s *Service) collect(ctx context.Context, q *db.Queries, tx pgx.Tx, o Order
 
 // Reopen takes a mistaken hand-over or refusal back: the order is open again,
 // and the units a refusal had returned are taken again, or the call fails when
-// they are gone. An order its customer cancelled stays cancelled, and so does
-// one whose window is over.
+// they are gone. A hand-over made after the window is taken back to expired,
+// until handOverGrace after the window. An order its customer cancelled stays
+// cancelled, and so does any other whose window is over.
 func (s *Service) Reopen(ctx context.Context, id uuid.UUID) (Order, error) {
 	caller, err := s.staffOf(ctx, id)
 	if err != nil {
@@ -206,8 +233,8 @@ func (s *Service) Reopen(ctx context.Context, id uuid.UUID) (Order, error) {
 	}
 
 	err = s.transition(ctx, id, func(q *db.Queries, tx pgx.Tx, o Order) error {
-		if (o.Status != StatusCollected && o.Status != StatusRefused) || !o.WindowEnd.After(s.now()) ||
-			o.RefuseReason == RefuseWithdrawn {
+		to, ok := s.reopenedTo(o)
+		if !ok {
 			return ErrTransitionNotAllowed
 		}
 
@@ -226,7 +253,7 @@ func (s *Service) Reopen(ctx context.Context, id uuid.UUID) (Order, error) {
 			}
 		}
 
-		if err := q.MarkReopened(ctx, id); err != nil {
+		if err := q.MarkReopened(ctx, db.MarkReopenedParams{ID: id, State: string(to)}); err != nil {
 			return fmt.Errorf("reopening the order: %w", err)
 		}
 
@@ -234,7 +261,7 @@ func (s *Service) Reopen(ctx context.Context, id uuid.UUID) (Order, error) {
 			return err
 		}
 
-		return notifyOrder(ctx, tx, id, o.SellerID, StatusConfirmed)
+		return notifyOrder(ctx, tx, id, o.SellerID, to)
 	})
 	if err != nil {
 		return Order{}, err
@@ -243,6 +270,21 @@ func (s *Service) Reopen(ctx context.Context, id uuid.UUID) (Order, error) {
 	s.logged(ctx, "order reopened", "order.order.reopened", id, caller)
 
 	return s.Get(ctx, id, "")
+}
+
+// reopenedTo is the state Reopen returns o to, and whether it may: confirmed
+// for one collected or refused within its window, but not refused as
+// withdrawn; expired for one handed over after its window, until
+// handOverGrace after it.
+func (s *Service) reopenedTo(o Order) (Status, bool) {
+	if o.Status == StatusCollected && o.CollectedAt != nil && !o.CollectedAt.Before(o.WindowEnd) {
+		return StatusExpired, s.now().Before(o.WindowEnd.Add(handOverGrace))
+	}
+
+	ok := (o.Status == StatusCollected || o.Status == StatusRefused) && o.WindowEnd.After(s.now()) &&
+		o.RefuseReason != RefuseWithdrawn
+
+	return StatusConfirmed, ok
 }
 
 // Refuse ends an order staff will not hand over: the food is no longer

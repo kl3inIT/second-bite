@@ -14,7 +14,7 @@ import { photoUrl } from "@/lib/api/photo";
 
 import { CopyPhoneButton } from "./copy-phone-button";
 import { getStoreOrder } from "./my-sellers";
-import { OrderActions, ReopenButton } from "./order-actions";
+import { LateHandOverButton, OrderActions, ReopenButton } from "./order-actions";
 import { OrderLines } from "./order-lines";
 import { OrderTrack } from "./order-track";
 import { PhoneFootBar } from "./phone-foot-bar";
@@ -22,7 +22,7 @@ import { requireStore } from "./require-store";
 import { StoreProblem } from "./store-problem";
 import { dayOrNull, serializeOrderSearchParams } from "./search-params";
 import { nowMs, vietnamDay, vietnamToday } from "./store-day";
-import { endedBecause } from "./store-orders";
+import { endedBecause, lateUntil } from "./store-orders";
 
 // An order's own page for the store (SEC-102, Figma Q5j and Q5k on the web, O2 and O3 on a phone): the blue card
 // with where the order stands, the window in large figures and the track of four steps, the customer beside it;
@@ -71,7 +71,9 @@ export async function StoreOrder({
         ? t("detail.collectedByCustomerAt", at)
         : t("detail.collectedAt", at);
   } else if (!open) {
-    if (why === "customer" || why === "expired") sub = t(`ended.${why}`);
+    if (order.handOverUntil) {
+      sub = t("ended.lateUntil", { time: lateUntil(order.handOverUntil, format) });
+    } else if (why === "customer" || why === "expired") sub = t(`ended.${why}`);
     else if (why) {
       sub = order.refuseNote
         ? t("ended.note", { reason: t(`reason.${why}`), note: order.refuseNote })
@@ -194,7 +196,10 @@ export async function StoreOrder({
   );
 }
 
-/** What the seller can do with the order now: the next step and cancelling, or taking a mistake back (Figma Q5j, Q5k). */
+/**
+ * What the seller can do with the order now: the next step and cancelling, taking a mistake back (Figma Q5j, Q5k),
+ * or confirming a hand-over not pressed before the window ran out.
+ */
 export async function Next({ order, list }: { order: OrderBody; list: string }) {
   const [t, orders] = await Promise.all([
     getTranslations("StoreOrders.detail"),
@@ -203,7 +208,9 @@ export async function Next({ order, list }: { order: OrderBody; list: string }) 
   const stage =
     order.status === "confirmed" ? "preparing" : order.status === "ready" ? "ready" : undefined;
   const takeBack = order.status === "collected" || order.status === "refused";
-  if (!stage && !takeBack) return null;
+  const late = order.handOverUntil !== undefined;
+  if (!stage && !takeBack && !late) return null;
+  const body = stage ? (`next.${stage}` as const) : late ? "next.late" : "next.undoBody";
 
   return (
     <section
@@ -212,11 +219,9 @@ export async function Next({ order, list }: { order: OrderBody; list: string }) 
     >
       <div className="flex flex-col max-md:hidden">
         <h2 id={`order-next-${order.id}`} className="text-body-sm-strong">
-          {t(stage ? "next.title" : "next.undoTitle")}
+          {t(stage || late ? "next.title" : "next.undoTitle")}
         </h2>
-        <p className="text-label text-muted-foreground">
-          {t(stage ? `next.${stage}` : "next.undoBody")}
-        </p>
+        <p className="text-label text-muted-foreground">{t(body)}</p>
       </div>
       <PhoneFootBar>
         {stage ? (
@@ -227,6 +232,8 @@ export async function Next({ order, list }: { order: OrderBody; list: string }) 
             listPath={list}
             fill
           />
+        ) : late ? (
+          <LateHandOverButton orderId={order.id} listPath={list} fill />
         ) : (
           <ReopenButton orderId={order.id} />
         )}
