@@ -392,58 +392,58 @@ packages:
     dependency: "direct main"
     description:
       name: geolocator
-      sha256: "2b3bc0f7320d5a5fa02f8209ffcf1aaa7c2cabb7b2bedbc0cfeb5ff2778b8b09"
+      sha256: "21a6edcc4f265686b0a2662c0bd0e111b3351a8c83c8bcc7f9f86978ec4c7223"
       url: "https://pub.dev"
     source: hosted
-    version: "14.1.2"
+    version: "14.2.0"
   geolocator_android:
     dependency: transitive
     description:
       name: geolocator_android
-      sha256: e67583809a1fab5f4a2255902978e2bc095ace9451fde0d9624e54facd0a5c22
+      sha256: "3480fe3fb5511872b9522da4a5296869d14e3d84a9bd970058f5c05439a326c8"
       url: "https://pub.dev"
     source: hosted
-    version: "5.2.1"
+    version: "5.3.0"
   geolocator_apple:
     dependency: transitive
     description:
       name: geolocator_apple
-      sha256: a1e177f3081089724f2095856aeb96eb8d7d1c59e425aed8dd4de7aa2c11ab66
+      sha256: "747c46f878b502c1d794f3766d3ad66483699bd45acc1fff2fc5bcc90fad7868"
       url: "https://pub.dev"
     source: hosted
-    version: "2.4.3"
+    version: "2.5.0"
   geolocator_linux:
     dependency: transitive
     description:
       name: geolocator_linux
-      sha256: "3da7420f11c3496511a5bd3c18fd67b88e5659f12e46b7ce00a788f6996e850a"
+      sha256: "6144ad9e11e45ab64312ef647e9c1c4b44ea3a606cde31b3c3a17e5f49247e34"
       url: "https://pub.dev"
     source: hosted
-    version: "0.2.6"
+    version: "0.3.0"
   geolocator_platform_interface:
     dependency: transitive
     description:
       name: geolocator_platform_interface
-      sha256: e012af6b7e2674e7500237ab11e44ac9119e87fd0105e7bb55cde1750e8e5d80
+      sha256: e17486767614611b270fa9939186f112ea427a36ab5e9f7a785063aae38b4d56
       url: "https://pub.dev"
     source: hosted
-    version: "4.4.1"
+    version: "4.5.0"
   geolocator_web:
     dependency: transitive
     description:
       name: geolocator_web
-      sha256: "19e485a0f8d6a88abcf9c53cba3a4105e14b7435ed8ac1c108c067b938fe8429"
+      sha256: ee19d26b647c244a0b3c8b8c06a152a7f348146578f88f68ec9621bcd8bb2f3a
       url: "https://pub.dev"
     source: hosted
-    version: "4.1.4"
+    version: "4.2.0"
   geolocator_windows:
     dependency: transitive
     description:
       name: geolocator_windows
-      sha256: "175435404d20278ffd220de83c2ca293b73db95eafbdc8131fe8609be1421eb6"
+      sha256: ab62a5c33644e608e5efebcee1bcd074e05cdfdf016e4cdf96e3f56298356198
       url: "https://pub.dev"
     source: hosted
-    version: "0.2.5"
+    version: "0.3.0"
   glob:
     dependency: transitive
     description:
@@ -456,18 +456,18 @@ packages:
     dependency: "direct main"
     description:
       name: go_router
-      sha256: d4105f50c438c37d0d1372b1fbf1617fe9be398b559fa29d2067756ebbd42b69
+      sha256: b86ef3b76bdc2d22b8080d8e09218d22f636150b55eacf45dd203a94113b190a
       url: "https://pub.dev"
     source: hosted
-    version: "18.1.4"
+    version: "18.2.0"
   go_router_builder:
     dependency: "direct dev"
     description:
       name: go_router_builder
-      sha256: "95a17e1614b808a627eebe9c4e6dbdd25e6afbdd9476baf58ff5e08081af782a"
+      sha256: "3e982d674f19803e7ee4f162a9cecdfcc4184f27dffa869d2f1248bec13b11ee"
       url: "https://pub.dev"
     source: hosted
-    version: "4.5.3"
+    version: "4.5.4"
   google_identity_services_web:
     dependency: transitive
     description:
@@ -680,26 +680,26 @@ packages:
     dependency: "direct main"
     description:
       name: maplibre_gl
-      sha256: ea889b39d406344ea5794155223e67d96f42480f68a541c5e7851ee0235c686c
+      sha256: "9a2ad95061ba64a57a229cf551700ad4c47e0287ae64f8c9013a7213d183680a"
       url: "https://pub.dev"
     source: hosted
-    version: "0.28.0"
+    version: "0.28.1"
   maplibre_gl_platform_interface:
     dependency: transitive
     description:
       name: maplibre_gl_platform_interface
-      sha256: "34083d4df59b1ae906269cc07795e3015ae7cb7e953393dfc6265f38a15f74f2"
+      sha256: "464dc15d62334011aa66cf90decf047a18411bbb98d0612b6dd51d10e132170e"
       url: "https://pub.dev"
     source: hosted
-    version: "0.28.0"
+    version: "0.28.1"
   maplibre_gl_web:
     dependency: transitive
     description:
       name: maplibre_gl_web
-      sha256: "42c3b77567faab6221528b71816cf0aa082ee1f431cb1a1b06df8baa9c518f67"
+      sha256: "4273d83e2bfc9b9643df04677d774255a396476c8c713f15405038cc4be69e6d"
       url: "https://pub.dev"
     source: hosted
-    version: "0.28.0"
+    version: "0.28.1"
   matcher:
     dependency: transitive
     description:
@@ -1165,10 +1165,18 @@ packages:
     dependency: "direct dev"
     description:
       name: swagger_parser
-      sha256: "9cfecfad00a2671c35b66ccde7a38435bc9099f58891d4feba4f6ecc03b440b6"
+      sha256: "7041a4c9051d54319dd1f820b0918296462b3df2456da6347d78ae0ba67126bf"
       url: "https://pub.dev"
     source: hosted
-    version: "1.45.0"
+    version: "2.4.0"
+  swagger_parser_core:
+    dependency: transitive
+    description:
+      name: swagger_parser_core
+      sha256: "62dcff2e4fe0ab1d7d847fab8f80a93dd35424ba035aa266e3a54393c88496ef"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.1.0"
   term_glyph:
     dependency: transitive
     description:
