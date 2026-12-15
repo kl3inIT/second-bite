@@ -42,7 +42,7 @@ func TestBrevoEmailSender(t *testing.T) {
 
 			sender := brevoEmailSender{client: srv.Client(), baseURL: srv.URL + "/v3"}
 			id, err := sender.Send(t.Context(),
-				providerConfig{senderAddress: "no-reply@secondbite.test", senderName: "Second Bite", brevoAPIKey: "test-key"},
+				providerConfig{senderAddress: "no-reply@secondbite.test", senderName: "FREB", brevoAPIKey: "test-key"},
 				Email{Kind: "test", To: "a@example.com", Subject: "Hello", Text: "text"})
 
 			if tt.wantResult == 0 {
@@ -77,7 +77,7 @@ func fakeBrevo(t *testing.T, status int, header http.Header, body string) *httpt
 		}
 
 		want := brevoRequest{
-			Sender: brevoAddress{Email: "no-reply@secondbite.test", Name: "Second Bite"}, To: []brevoAddress{{Email: "a@example.com"}},
+			Sender: brevoAddress{Email: "no-reply@secondbite.test", Name: "FREB"}, To: []brevoAddress{{Email: "a@example.com"}},
 			Subject: "Hello", TextContent: "text", Tags: []string{"test"},
 		}
 		if !reflect.DeepEqual(got, want) {

@@ -1,6 +1,6 @@
 {
   "Metadata": {
-    "title": "Second Bite",
+    "title": "FREB",
     "description": "Món ngon còn dư cuối ngày của các quán quanh bạn, giá thấp hơn. Đặt trước, đến quầy nhận trong khung giờ. Phi lợi nhuận, không thu hoa hồng.",
     "organization": "Nền tảng phi lợi nhuận giúp các quán bán món ngon còn dư cuối ngày với giá thấp hơn, không thu hoa hồng của quán.",
     "area": "Hà Nội"
@@ -182,16 +182,16 @@
     "privacy": "Chính sách quyền riêng tư",
     "tagline": "Món ngon cuối ngày của các quán quanh bạn, giá thấp hơn.",
     "help": "Hỗ trợ",
-    "home": "Second Bite, về trang chủ"
+    "home": "FREB, về trang chủ"
   },
   "Legal": {
-    "draft": "Bản nháp, đang chờ người sáng lập và luật sư xem xét. Nội dung có thể thay đổi trước khi Second Bite mở cho mọi người; những chỗ ghi “đang cập nhật” sẽ được bổ sung.",
+    "draft": "Bản nháp, đang chờ người sáng lập và luật sư xem xét. Nội dung có thể thay đổi trước khi FREB mở cho mọi người; những chỗ ghi “đang cập nhật” sẽ được bổ sung.",
     "updated": "Cập nhật lần cuối: <time>{date}</time>",
     "contents": "Các mục"
   },
   "Privacy": {
     "title": "Chính sách quyền riêng tư",
-    "intro": "Second Bite là nền tảng phi lợi nhuận giúp các quán bán món còn dư cuối ngày với giá thấp hơn. Trang này cho biết chúng tôi thu dữ liệu cá nhân nào, để làm gì, lưu bao lâu, ai được xem, và bạn có những quyền gì, theo Luật Bảo vệ dữ liệu cá nhân 2025 và Nghị định 52/2013/NĐ-CP.",
+    "intro": "FREB là nền tảng phi lợi nhuận giúp các quán bán món còn dư cuối ngày với giá thấp hơn. Trang này cho biết chúng tôi thu dữ liệu cá nhân nào, để làm gì, lưu bao lâu, ai được xem, và bạn có những quyền gì, theo Luật Bảo vệ dữ liệu cá nhân 2025 và Nghị định 52/2013/NĐ-CP.",
     "sections": [
       {
         "title": "1. Ai chịu trách nhiệm về dữ liệu của bạn",
@@ -228,7 +228,7 @@
         "title": "4. Ai được xem dữ liệu của bạn",
         "paragraphs": [
           "Người bán thấy tên hiển thị và đơn hàng của bạn với quán của họ; không thấy email của bạn. Khách thấy thông tin công khai của quán và món.",
-          "Quản trị viên của Second Bite xem dữ liệu khi cần để vận hành và hỗ trợ.",
+          "Quản trị viên của FREB xem dữ liệu khi cần để vận hành và hỗ trợ.",
           "Các bên xử lý dữ liệu thay chúng tôi: nhà cung cấp máy chủ (Amazon Web Services; nơi đặt máy chủ: đang cập nhật), nhà cung cấp dịch vụ email (Brevo), và Google khi bạn chọn đăng nhập bằng Google. Nếu dữ liệu được lưu ở nước ngoài, chúng tôi sẽ nêu rõ tại đây.",
           "Chúng tôi không bán dữ liệu của bạn và không dùng nó để quảng cáo."
         ]
@@ -260,7 +260,7 @@
       {
         "title": "8. Trẻ em",
         "paragraphs": [
-          "Second Bite dành cho người từ 16 tuổi. Nếu bạn dưới 16 tuổi, hãy dùng cùng cha mẹ hoặc người giám hộ."
+          "FREB dành cho người từ 16 tuổi. Nếu bạn dưới 16 tuổi, hãy dùng cùng cha mẹ hoặc người giám hộ."
         ]
       },
       {
@@ -270,18 +270,18 @@
         ]
       }
     ],
-    "description": "Second Bite thu dữ liệu cá nhân nào, để làm gì, lưu bao lâu, ai được xem và bạn có những quyền gì, theo Luật Bảo vệ dữ liệu cá nhân 2025."
+    "description": "FREB thu dữ liệu cá nhân nào, để làm gì, lưu bao lâu, ai được xem và bạn có những quyền gì, theo Luật Bảo vệ dữ liệu cá nhân 2025."
   },
   "Terms": {
     "title": "Điều khoản sử dụng",
-    "intro": "Điều khoản này là thỏa thuận giữa bạn và Second Bite khi bạn dùng trang web và ứng dụng Second Bite, với tư cách khách hàng hay người bán.",
+    "intro": "Điều khoản này là thỏa thuận giữa bạn và FREB khi bạn dùng trang web và ứng dụng FREB, với tư cách khách hàng hay người bán.",
     "sections": [
       {
-        "title": "1. Second Bite là gì",
+        "title": "1. FREB là gì",
         "paragraphs": [
-          "Second Bite là nền tảng phi lợi nhuận kết nối các quán còn món dư cuối ngày với khách muốn mua với giá thấp hơn. Second Bite không lấy hoa hồng trên doanh thu của quán.",
+          "FREB là nền tảng phi lợi nhuận kết nối các quán còn món dư cuối ngày với khách muốn mua với giá thấp hơn. FREB không lấy hoa hồng trên doanh thu của quán.",
           "Đơn vị vận hành: đang cập nhật (tên, địa chỉ, mã số và giấy phép nếu có).",
-          "Mua bán món diễn ra giữa khách và quán. Second Bite cung cấp nơi đăng, tìm và đặt món; Second Bite không bán món và không kiểm tra món."
+          "Mua bán món diễn ra giữa khách và quán. FREB cung cấp nơi đăng, tìm và đặt món; FREB không bán món và không kiểm tra món."
         ]
       },
       {
@@ -295,9 +295,9 @@
         "title": "3. Trách nhiệm của người bán",
         "paragraphs": [
           "Chỉ đăng món thật sự còn dư, không phải món vẫn cần cho việc bán hàng bình thường.",
-          "Mô tả trung thực món, số lượng, giá gốc và giá bán; giá bán phải thấp hơn giá gốc ít nhất mức giảm tối thiểu do Second Bite quy định (hiện là 20%).",
+          "Mô tả trung thực món, số lượng, giá gốc và giá bán; giá bán phải thấp hơn giá gốc ít nhất mức giảm tối thiểu do FREB quy định (hiện là 20%).",
           "Chịu trách nhiệm về chất lượng, an toàn thực phẩm và thông tin về chất gây dị ứng của món, và kiểm tra món khi giao cho khách.",
-          "Ảnh và nội dung bạn đăng phải là của bạn hoặc bạn được phép dùng; bạn cho phép Second Bite hiển thị chúng trên nền tảng."
+          "Ảnh và nội dung bạn đăng phải là của bạn hoặc bạn được phép dùng; bạn cho phép FREB hiển thị chúng trên nền tảng."
         ]
       },
       {
@@ -319,13 +319,13 @@
         "title": "6. Hành vi không được phép",
         "paragraphs": [
           "Đăng nội dung sai sự thật, vi phạm pháp luật hoặc của người khác; đặt món mà không có ý định lấy; can thiệp vào hệ thống hoặc dùng tài khoản của người khác.",
-          "Second Bite có thể ẩn món, tạm khóa quán hoặc tài khoản vi phạm điều khoản này."
+          "FREB có thể ẩn món, tạm khóa quán hoặc tài khoản vi phạm điều khoản này."
         ]
       },
       {
         "title": "7. Giới hạn trách nhiệm",
         "paragraphs": [
-          "Second Bite cố gắng giữ dịch vụ hoạt động ổn định nhưng không bảo đảm dịch vụ luôn sẵn sàng. Trong phạm vi pháp luật cho phép, Second Bite không chịu trách nhiệm về chất lượng món do quán bán; khiếu nại về món được gửi tới quán, và Second Bite hỗ trợ hai bên giải quyết."
+          "FREB cố gắng giữ dịch vụ hoạt động ổn định nhưng không bảo đảm dịch vụ luôn sẵn sàng. Trong phạm vi pháp luật cho phép, FREB không chịu trách nhiệm về chất lượng món do quán bán; khiếu nại về món được gửi tới quán, và FREB hỗ trợ hai bên giải quyết."
         ]
       },
       {
@@ -337,7 +337,7 @@
         ]
       }
     ],
-    "description": "Điều khoản sử dụng Second Bite: tài khoản, trách nhiệm của người bán và của khách, giá, thanh toán, hủy đơn và giới hạn trách nhiệm."
+    "description": "Điều khoản sử dụng FREB: tài khoản, trách nhiệm của người bán và của khách, giá, thanh toán, hủy đơn và giới hạn trách nhiệm."
   },
   "SignIn": {
     "title": "Đăng nhập",
@@ -345,7 +345,7 @@
     "heading": "Đăng nhập",
     "emailHeading": "Đăng nhập bằng email",
     "heroLine1": "LOG IN",
-    "heroLine2": "TO SECOND BITE",
+    "heroLine2": "TO FREB",
     "or": "hoặc",
     "google": "Tiếp tục với Google",
     "emailLabel": "Email",
@@ -372,8 +372,8 @@
     "resendIn": "Gửi lại mã sau {time}",
     "resend": "Gửi lại mã",
     "googleNeedsCodeTitle": "Email này đã có tài khoản",
-    "googleNeedsCodeBody": "{email} đã có tài khoản Second Bite. Nhận mã qua email này để đăng nhập.",
-    "googleNeedsCodeBodyNoAddress": "Email của tài khoản Google này đã có tài khoản Second Bite. Nhận mã qua email để đăng nhập.",
+    "googleNeedsCodeBody": "{email} đã có tài khoản FREB. Nhận mã qua email này để đăng nhập.",
+    "googleNeedsCodeBodyNoAddress": "Email của tài khoản Google này đã có tài khoản FREB. Nhận mã qua email để đăng nhập.",
     "failed": "Chưa đăng nhập được. Vui lòng thử lại.",
     "notArrived": "Chưa thấy email? Xem trong thư rác (Spam).",
     "errors": {
@@ -387,7 +387,7 @@
     "title": "Tạo tài khoản",
     "heading": "Tạo tài khoản",
     "heroLine1": "SIGN UP",
-    "heroLine2": "TO SECOND BITE",
+    "heroLine2": "TO FREB",
     "usernameLabel": "Tên đăng nhập",
     "usernamePlaceholder": "Nhập tên đăng nhập",
     "passwordLabel": "Mật khẩu",
@@ -420,7 +420,7 @@
   },
   "TopBar": {
     "back": "Quay lại",
-    "home": "Second Bite, về trang chủ"
+    "home": "FREB, về trang chủ"
   },
   "BottomNav": {
     "label": "Điều hướng chính",
@@ -626,7 +626,7 @@
     "notes": "Lưu ý",
     "bringBag": "Nên mang túi hoặc hộp riêng.",
     "askSeller": "Hỏi quán về thành phần và dị ứng.",
-    "sellerAnswers": "Second Bite chỉ kết nối bạn với quán; quán chịu trách nhiệm về chất lượng và vệ sinh an toàn thực phẩm của món. <terms>Điều khoản</terms>",
+    "sellerAnswers": "FREB chỉ kết nối bạn với quán; quán chịu trách nhiệm về chất lượng và vệ sinh an toàn thực phẩm của món. <terms>Điều khoản</terms>",
     "count": "{count} phần {name} sẽ thêm",
     "add": "Thêm vào giỏ · {price}",
     "allChosen": "Đã chọn đủ {units} phần",
@@ -770,8 +770,8 @@
   },
   "DeleteAccount": {
     "title": "Xoá tài khoản",
-    "description": "Cách xoá tài khoản Second Bite: xác nhận bằng mã gửi qua email; những gì bị xoá ngay, những gì xoá sau vài phút và những gì được giữ lại.",
-    "intro": "Bạn có thể xoá tài khoản Second Bite bất cứ lúc nào, trong ứng dụng hoặc tại trang này. Việc xoá là vĩnh viễn và không thể hoàn tác.",
+    "description": "Cách xoá tài khoản FREB: xác nhận bằng mã gửi qua email; những gì bị xoá ngay, những gì xoá sau vài phút và những gì được giữ lại.",
+    "intro": "Bạn có thể xoá tài khoản FREB bất cứ lúc nào, trong ứng dụng hoặc tại trang này. Việc xoá là vĩnh viễn và không thể hoàn tác.",
     "deletedTitle": "Bị xoá ngay khi bạn xác nhận",
     "deleted": [
       "Tài khoản của bạn: địa chỉ email và tên hiển thị.",
@@ -789,7 +789,7 @@
       "Đơn hàng: số đơn, món, số tiền và trạng thái, để quán đối soát; tên, số điện thoại và đồng ý nhận tin qua Zalo trên đơn bị xoá, cùng cuộc trò chuyện với quán."
     ],
     "ownerTitle": "Bạn đang là chủ quán",
-    "ownerBody": "Xoá tài khoản sẽ đóng {sellers}: quán ngừng hiển thị với khách và nhân viên không quản lý được nữa, cho tới khi Second Bite xử lý.",
+    "ownerBody": "Xoá tài khoản sẽ đóng {sellers}: quán ngừng hiển thị với khách và nhân viên không quản lý được nữa, cho tới khi FREB xử lý.",
     "signedOutTitle": "Đăng nhập để xoá tài khoản",
     "signedOutBody": "Để chắc người xoá là chủ tài khoản, bạn đăng nhập rồi nhập mã chúng tôi gửi đến email của tài khoản.",
     "signIn": "Đăng nhập",
@@ -871,7 +871,7 @@
     "location": "Vị trí quán",
     "mine": "Quán của tôi",
     "create": "Tạo thêm quán",
-    "feedback": "Góp ý cho Second Bite",
+    "feedback": "Góp ý cho FREB",
     "history": "Lịch sử & báo cáo",
     "staff": "Nhân viên"
   },
@@ -1140,7 +1140,7 @@
       },
       "collect": "Thu của khách",
       "instead": "thay vì {total}",
-      "payback": "Khách được giảm {amount} ({promotion}). Second Bite bù quán {amount}, chuyển vào cuối tuần.",
+      "payback": "Khách được giảm {amount} ({promotion}). FREB bù quán {amount}, chuyển vào cuối tuần.",
       "collectedByCustomerAt": "Khách tự xác nhận đã nhận lúc {time}"
     },
     "track": {
@@ -1283,7 +1283,7 @@
     "maxPerOrder": "Tối đa mỗi đơn",
     "maxPerOrderPlaceholder": "Theo mức chung",
     "maxPerOrderDefault": "Mặc định {count}",
-    "maxPerOrderHint": "Khách đặt quá số này trong một đơn sẽ bị chặn. Để trống thì theo mức chung của Second Bite.",
+    "maxPerOrderHint": "Khách đặt quá số này trong một đơn sẽ bị chặn. Để trống thì theo mức chung của FREB.",
     "hintFor": "Giải thích: {label}"
   },
   "WithdrawDrawer": {
@@ -1358,7 +1358,7 @@
       "invalid": "Giờ bắt đầu phải trước giờ kết thúc.",
       "apply": "Áp dụng"
     },
-    "home": "Second Bite, trang quản trị",
+    "home": "FREB, trang quản trị",
     "tag": "Quản trị",
     "collapse": "Thu gọn thanh bên",
     "expand": "Mở rộng thanh bên",
@@ -2270,7 +2270,7 @@
         "go": "Xuất"
       },
       "print": {
-        "title": "Báo cáo Second Bite",
+        "title": "Báo cáo FREB",
         "scope": "{range} · {store}",
         "anyStore": "Tất cả cửa hàng",
         "save": "Lưu PDF",
@@ -2285,7 +2285,7 @@
         "originalNote": "của {units} phần đã lấy",
         "saved": "Khách tiết kiệm",
         "savedNote": "{share}% so với giá gốc",
-        "discount": "Second Bite bù giảm giá",
+        "discount": "FREB bù giảm giá",
         "discountNote": "{orders} đơn dùng mã giảm giá",
         "none": "–"
       },
@@ -2416,8 +2416,8 @@
         "action": "Sao chép báo cáo",
         "done": "Đã sao chép báo cáo, dán vào tin nhắn để gửi.",
         "failed": "Chưa sao chép được. Thử lại.",
-        "title": "Second Bite, {range}:",
-        "titleStore": "Second Bite, {range} · {store}:",
+        "title": "FREB, {range}:",
+        "titleStore": "FREB, {range} · {store}:",
         "users": "- Người dùng mới: {accounts} tài khoản{change}, {customers} khách đặt món lần đầu; tổng {total} tài khoản",
         "orders": "- Giao dịch: {held} đơn{change}, {collected} đơn đã lấy",
         "people": "- Người truy cập: {people}{change}, {views} lượt mở trang",
@@ -2552,7 +2552,7 @@
         "failed": "Không lưu được, thử lại sau",
         "general": "Thông tin chung",
         "name": "Tên chương trình",
-        "nameHint": "Khách thấy tên này trên đơn, ví dụ “Chương trình hỗ trợ Second Bite”.",
+        "nameHint": "Khách thấy tên này trên đơn, ví dụ “Chương trình hỗ trợ FREB”.",
         "startsAt": "Bắt đầu",
         "endsAt": "Kết thúc",
         "timeHint": "Theo giờ Việt Nam. Đơn đặt trong khoảng này mới được giảm.",
@@ -2953,12 +2953,12 @@
     "howToUndo": "Cách bật lại",
     "blockedBody": "Để bật lại, bấm biểu tượng bên trái thanh địa chỉ, cho phép Thông báo trong quyền của trang, rồi tải lại trang.",
     "install": {
-      "needed": "Trên iPhone, cần thêm Second Bite vào màn hình chính",
+      "needed": "Trên iPhone, cần thêm FREB vào màn hình chính",
       "how": "Xem cách",
       "share": "Bấm nút Chia sẻ <icon></icon> của Safari.",
       "shareIcon": "Chia sẻ",
       "add": "Chọn “Thêm vào MH chính”.",
-      "open": "Mở Second Bite từ màn hình chính rồi bấm Bật."
+      "open": "Mở FREB từ màn hình chính rồi bấm Bật."
     }
   },
   "Failure": {
@@ -2967,7 +2967,7 @@
     "closeToast": "Đóng thông báo"
   },
   "StoreFeedback": {
-    "title": "Góp ý cho Second Bite",
+    "title": "Góp ý cho FREB",
     "body": "Chỗ nào làm quán bị kẹt hay mất thời gian? Nhóm đọc từng góp ý để sửa trong tuần.",
     "label": "Góp ý của quán",
     "placeholder": "Ví dụ: lúc đông khách khó tìm nút Đã giao",

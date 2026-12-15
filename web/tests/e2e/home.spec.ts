@@ -268,7 +268,7 @@ test.describe("the customer home", () => {
     ).toBeVisible();
   });
 
-  test("says what Second Bite is on a wide screen, where a phone goes straight to the dishes", async ({
+  test("says what FREB is on a wide screen, where a phone goes straight to the dishes", async ({
     page,
     isMobile,
   }) => {
@@ -297,7 +297,7 @@ test.describe("the customer home", () => {
     }).toPass();
     await expect(search.last()).toBeInViewport();
     await expect(
-      page.getByRole("banner").getByRole("link", { name: "Second Bite, về trang chủ" }).last(),
+      page.getByRole("banner").getByRole("link", { name: "FREB, về trang chủ" }).last(),
     ).toBeInViewport();
   });
 

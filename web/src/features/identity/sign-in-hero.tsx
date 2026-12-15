@@ -19,7 +19,7 @@ export async function SignInHero({ register = false }: { register?: boolean }) {
         <br />
         {t("heroLine2")}
       </p>
-      <p className="absolute bottom-6 left-8 text-body-sm">© Second Bite</p>
+      <p className="absolute bottom-6 left-8 text-body-sm">© FREB</p>
     </aside>
   );
 }

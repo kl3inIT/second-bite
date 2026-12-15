@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Second Bite</string>
+	<string>FREB</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -15,7 +15,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>second_bite</string>
+	<string>FREB</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -79,7 +79,7 @@
 		</dict>
 	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Second Bite dùng vị trí của bạn khi bạn bấm “Gần tôi”, để xếp các quán và món theo khoảng cách. Vị trí không được lưu lại.</string>
+	<string>FREB dùng vị trí của bạn khi bạn bấm “Gần tôi”, để xếp các quán và món theo khoảng cách. Vị trí không được lưu lại.</string>
 	<key>CFBundleLocalizations</key>
 	<array>
 		<string>vi</string>

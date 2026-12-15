@@ -28,7 +28,7 @@ func testSellerDeletionWaitsForOrders(t *testing.T, f fixture) {
 		t.Fatal(err)
 	}
 
-	if _, err := f.sellers.Delete(admin, shop, "Quán dừng hợp tác với Second Bite"); err != nil {
+	if _, err := f.sellers.Delete(admin, shop, "Quán dừng hợp tác với FREB"); err != nil {
 		t.Fatal(err)
 	}
 

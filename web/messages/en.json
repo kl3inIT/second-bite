@@ -1,6 +1,6 @@
 {
   "Metadata": {
-    "title": "Second Bite",
+    "title": "FREB",
     "description": "Good food left at the end of the day at shops near you, for less. Order ahead and collect it in its window. Non-profit, no commission.",
     "organization": "A non-profit platform that helps food sellers sell good end-of-day surplus for less, taking no commission.",
     "area": "Hanoi"
@@ -182,16 +182,16 @@
     "privacy": "Privacy policy",
     "tagline": "End-of-day food from shops near you, for less.",
     "help": "Help",
-    "home": "Second Bite, home"
+    "home": "FREB, home"
   },
   "Legal": {
-    "draft": "Draft, waiting for review by the founder and a lawyer. It may change before Second Bite opens to everyone; the parts marked “to be added” will be filled in.",
+    "draft": "Draft, waiting for review by the founder and a lawyer. It may change before FREB opens to everyone; the parts marked “to be added” will be filled in.",
     "updated": "Last updated: <time>{date}</time>",
     "contents": "Sections"
   },
   "Privacy": {
     "title": "Privacy policy",
-    "intro": "Second Bite is a non-profit platform that helps shops sell their end-of-day surplus at a lower price. This page says what personal data we collect, why, how long we keep it, who can see it and what your rights are, under Vietnam's Personal Data Protection Law 2025 and Decree 52/2013/NĐ-CP.",
+    "intro": "FREB is a non-profit platform that helps shops sell their end-of-day surplus at a lower price. This page says what personal data we collect, why, how long we keep it, who can see it and what your rights are, under Vietnam's Personal Data Protection Law 2025 and Decree 52/2013/NĐ-CP.",
     "sections": [
       {
         "title": "1. Who is responsible for your data",
@@ -228,7 +228,7 @@
         "title": "4. Who can see your data",
         "paragraphs": [
           "Sellers see your display name and your orders with their shop, never your email address. Customers see a shop's and its dishes' public details.",
-          "Second Bite's admins see data when operating and supporting the service requires it.",
+          "FREB's admins see data when operating and supporting the service requires it.",
           "Processors acting for us: our hosting provider (Amazon Web Services; server location: to be added), our email provider (Brevo), and Google when you choose to sign in with Google. If data is kept outside Vietnam, we will say so here.",
           "We do not sell your data or use it for advertising."
         ]
@@ -260,7 +260,7 @@
       {
         "title": "8. Children",
         "paragraphs": [
-          "Second Bite is for people aged 16 and over. If you are younger, use it with a parent or guardian."
+          "FREB is for people aged 16 and over. If you are younger, use it with a parent or guardian."
         ]
       },
       {
@@ -270,18 +270,18 @@
         ]
       }
     ],
-    "description": "What personal data Second Bite collects, why, for how long, who sees it and your rights, under Vietnam's 2025 Personal Data Protection Law."
+    "description": "What personal data FREB collects, why, for how long, who sees it and your rights, under Vietnam's 2025 Personal Data Protection Law."
   },
   "Terms": {
     "title": "Terms of use",
-    "intro": "These terms are the agreement between you and Second Bite when you use Second Bite's website and app, as a customer or as a seller.",
+    "intro": "These terms are the agreement between you and FREB when you use FREB's website and app, as a customer or as a seller.",
     "sections": [
       {
-        "title": "1. What Second Bite is",
+        "title": "1. What FREB is",
         "paragraphs": [
-          "Second Bite is a non-profit platform connecting shops with end-of-day surplus to customers who want it at a lower price. Second Bite takes no commission on a shop's sales.",
+          "FREB is a non-profit platform connecting shops with end-of-day surplus to customers who want it at a lower price. FREB takes no commission on a shop's sales.",
           "Operator: to be added (name, address, registration and licence if any).",
-          "The sale of food is between the customer and the shop. Second Bite provides the place to post, find and order; it neither sells nor inspects food."
+          "The sale of food is between the customer and the shop. FREB provides the place to post, find and order; it neither sells nor inspects food."
         ]
       },
       {
@@ -295,9 +295,9 @@
         "title": "3. Sellers' responsibilities",
         "paragraphs": [
           "Post only genuine surplus, never food still needed for normal service.",
-          "Describe the food, quantity, original price and price truthfully; the price must be at least Second Bite's minimum discount below the original price (20% at present).",
+          "Describe the food, quantity, original price and price truthfully; the price must be at least FREB's minimum discount below the original price (20% at present).",
           "You are responsible for the food's quality, safety and allergen information, and for checking it at the handover.",
-          "Photos and text you post must be yours or yours to use; you allow Second Bite to show them on the platform."
+          "Photos and text you post must be yours or yours to use; you allow FREB to show them on the platform."
         ]
       },
       {
@@ -319,13 +319,13 @@
         "title": "6. What is not allowed",
         "paragraphs": [
           "Posting false, unlawful or someone else's content; ordering without meaning to collect; interfering with the system or using someone else's account.",
-          "Second Bite may hide a dish, or suspend a shop or an account that breaks these terms."
+          "FREB may hide a dish, or suspend a shop or an account that breaks these terms."
         ]
       },
       {
         "title": "7. Limits of liability",
         "paragraphs": [
-          "Second Bite works to keep the service running but does not promise it is always available. To the extent the law allows, Second Bite is not responsible for the quality of food a shop sells; complaints about food go to the shop, and Second Bite helps both sides resolve them."
+          "FREB works to keep the service running but does not promise it is always available. To the extent the law allows, FREB is not responsible for the quality of food a shop sells; complaints about food go to the shop, and FREB helps both sides resolve them."
         ]
       },
       {
@@ -337,7 +337,7 @@
         ]
       }
     ],
-    "description": "Second Bite's terms of use: accounts, what sellers and customers agree to, prices, payment, cancellation and the limits of liability."
+    "description": "FREB's terms of use: accounts, what sellers and customers agree to, prices, payment, cancellation and the limits of liability."
   },
   "SignIn": {
     "title": "Sign in",
@@ -345,7 +345,7 @@
     "heading": "Sign in",
     "emailHeading": "Sign in with email",
     "heroLine1": "LOG IN",
-    "heroLine2": "TO SECOND BITE",
+    "heroLine2": "TO FREB",
     "or": "or",
     "google": "Continue with Google",
     "emailLabel": "Email",
@@ -372,8 +372,8 @@
     "resendIn": "Send a new code in {time}",
     "resend": "Send a new code",
     "googleNeedsCodeTitle": "This address already has an account",
-    "googleNeedsCodeBody": "{email} already has a Second Bite account. Get a code at this address to sign in.",
-    "googleNeedsCodeBodyNoAddress": "This Google account's address already has a Second Bite account. Get a code by email to sign in.",
+    "googleNeedsCodeBody": "{email} already has a FREB account. Get a code at this address to sign in.",
+    "googleNeedsCodeBodyNoAddress": "This Google account's address already has a FREB account. Get a code by email to sign in.",
     "failed": "You could not be signed in. Please try again.",
     "notArrived": "No email yet? Check your spam folder.",
     "errors": {
@@ -387,7 +387,7 @@
     "title": "Create an account",
     "heading": "Create an account",
     "heroLine1": "SIGN UP",
-    "heroLine2": "TO SECOND BITE",
+    "heroLine2": "TO FREB",
     "usernameLabel": "Username",
     "usernamePlaceholder": "Enter a username",
     "passwordLabel": "Password",
@@ -420,7 +420,7 @@
   },
   "TopBar": {
     "back": "Back",
-    "home": "Second Bite, back to the home"
+    "home": "FREB, back to the home"
   },
   "BottomNav": {
     "label": "Main navigation",
@@ -626,7 +626,7 @@
     "notes": "Good to know",
     "bringBag": "Bring your own bag or box.",
     "askSeller": "Ask the shop about ingredients and allergies.",
-    "sellerAnswers": "Second Bite only connects you with the shop; the shop is responsible for the quality and food safety of the dish. <terms>Terms</terms>",
+    "sellerAnswers": "FREB only connects you with the shop; the shop is responsible for the quality and food safety of the dish. <terms>Terms</terms>",
     "count": "{count} {name} to add",
     "add": "Add to cart · {price}",
     "allChosen": "All {units} chosen",
@@ -770,8 +770,8 @@
   },
   "DeleteAccount": {
     "title": "Delete your account",
-    "description": "How to delete your Second Bite account: confirm with an emailed code; what is deleted at once, what goes a few minutes later and what is kept.",
-    "intro": "You can delete your Second Bite account at any time, in the app or on this page. Deleting it is permanent and cannot be undone.",
+    "description": "How to delete your FREB account: confirm with an emailed code; what is deleted at once, what goes a few minutes later and what is kept.",
+    "intro": "You can delete your FREB account at any time, in the app or on this page. Deleting it is permanent and cannot be undone.",
     "deletedTitle": "Deleted as soon as you confirm",
     "deleted": [
       "Your account: your email address and display name.",
@@ -789,7 +789,7 @@
       "Orders: the number, dishes, amount and status, for the shop's records; your name, phone number and consent to Zalo are taken off them, and the chats with the shop are deleted."
     ],
     "ownerTitle": "You own a seller",
-    "ownerBody": "Deleting your account closes {sellers}: it stops showing to customers and its staff can no longer manage it, until Second Bite steps in.",
+    "ownerBody": "Deleting your account closes {sellers}: it stops showing to customers and its staff can no longer manage it, until FREB steps in.",
     "signedOutTitle": "Sign in to delete your account",
     "signedOutBody": "To be sure the account is yours, you sign in, then type the code we email to the account's address.",
     "signIn": "Sign in",
@@ -871,7 +871,7 @@
     "location": "Store location",
     "mine": "My stores",
     "create": "Open another store",
-    "feedback": "Feedback for Second Bite",
+    "feedback": "Feedback for FREB",
     "history": "History & reports",
     "staff": "Staff"
   },
@@ -1140,7 +1140,7 @@
       },
       "collect": "Collect from the customer",
       "instead": "instead of {total}",
-      "payback": "The customer got {amount} off ({promotion}). Second Bite pays the store {amount} back at the end of the week.",
+      "payback": "The customer got {amount} off ({promotion}). FREB pays the store {amount} back at the end of the week.",
       "collectedByCustomerAt": "The customer confirmed collecting at {time}"
     },
     "track": {
@@ -1283,7 +1283,7 @@
     "maxPerOrder": "Most per order",
     "maxPerOrderPlaceholder": "The usual limit",
     "maxPerOrderDefault": "Default {count}",
-    "maxPerOrderHint": "An order of more than this is refused. Leave it empty for Second Bite's usual limit.",
+    "maxPerOrderHint": "An order of more than this is refused. Leave it empty for FREB's usual limit.",
     "hintFor": "About {label}"
   },
   "WithdrawDrawer": {
@@ -1358,7 +1358,7 @@
       "invalid": "The start must come before the end.",
       "apply": "Apply"
     },
-    "home": "Second Bite, admin",
+    "home": "FREB, admin",
     "tag": "Admin",
     "collapse": "Collapse the sidebar",
     "expand": "Expand the sidebar",
@@ -2270,7 +2270,7 @@
         "go": "Export"
       },
       "print": {
-        "title": "Second Bite report",
+        "title": "FREB report",
         "scope": "{range} · {store}",
         "anyStore": "All stores",
         "save": "Save as PDF",
@@ -2285,7 +2285,7 @@
         "originalNote": "of {units} units collected",
         "saved": "Customers saved",
         "savedNote": "{share}% of the original price",
-        "discount": "Discounts Second Bite paid",
+        "discount": "Discounts FREB paid",
         "discountNote": "{orders, plural, one {# order} other {# orders}} with a discount",
         "none": "–"
       },
@@ -2416,8 +2416,8 @@
         "action": "Copy report",
         "done": "Report copied; paste it in a message to send it.",
         "failed": "The report could not be copied. Try again.",
-        "title": "Second Bite, {range}:",
-        "titleStore": "Second Bite, {range} · {store}:",
+        "title": "FREB, {range}:",
+        "titleStore": "FREB, {range} · {store}:",
         "users": "- New users: {accounts} accounts{change}, {customers} first-time customers; {total} accounts in all",
         "orders": "- Orders: {held}{change}, {collected} collected",
         "people": "- Visitors: {people}{change}, {views} page views",
@@ -2552,7 +2552,7 @@
         "failed": "Could not save; try again later",
         "general": "General",
         "name": "Programme name",
-        "nameHint": "Customers see this name on their order, e.g. “Second Bite support programme”.",
+        "nameHint": "Customers see this name on their order, e.g. “FREB support programme”.",
         "startsAt": "Starts",
         "endsAt": "Ends",
         "timeHint": "Vietnam time. Only orders placed in this window get a discount.",
@@ -2953,12 +2953,12 @@
     "howToUndo": "How to turn them on",
     "blockedBody": "To turn them back on, tap the icon left of the address bar, allow Notifications in the site's permissions, then reload the page.",
     "install": {
-      "needed": "On an iPhone, add Second Bite to the Home Screen first",
+      "needed": "On an iPhone, add FREB to the Home Screen first",
       "how": "Show me how",
       "share": "Tap Safari's Share button <icon></icon>.",
       "shareIcon": "Share",
       "add": "Choose “Add to Home Screen”.",
-      "open": "Open Second Bite from the Home Screen, then tap Turn on."
+      "open": "Open FREB from the Home Screen, then tap Turn on."
     }
   },
   "Failure": {
@@ -2967,7 +2967,7 @@
     "closeToast": "Close notification"
   },
   "StoreFeedback": {
-    "title": "Feedback for Second Bite",
+    "title": "Feedback for FREB",
     "body": "Where does the store get stuck or lose time? The team reads every note and fixes what it can within the week.",
     "label": "The store's feedback",
     "placeholder": "For example: when it is busy, the Handed over button is hard to find",

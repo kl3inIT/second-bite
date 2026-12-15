@@ -227,19 +227,19 @@ func deletionCodeEmail(to, code string) notification.Email {
 	return notification.Email{
 		Kind:    "account-deletion-code",
 		To:      to,
-		Subject: "Mã xác nhận xoá tài khoản Second Bite · Your Second Bite account deletion code",
+		Subject: "Mã xác nhận xoá tài khoản FREB · Your FREB account deletion code",
 		Text: fmt.Sprintf("Mã xác nhận xoá tài khoản của bạn: %[1]s\n"+
-			"Nhập mã này để xoá vĩnh viễn tài khoản Second Bite. Mã dùng được trong %[2]d phút. "+
+			"Nhập mã này để xoá vĩnh viễn tài khoản FREB. Mã dùng được trong %[2]d phút. "+
 			"Nếu bạn không yêu cầu xoá tài khoản, hãy bỏ qua email và tài khoản vẫn giữ nguyên.\n\n"+
 			"Your account deletion code: %[1]s\n"+
-			"Enter it to delete your Second Bite account for good. It works for %[2]d minutes. "+
+			"Enter it to delete your FREB account for good. It works for %[2]d minutes. "+
 			"If you did not ask to delete your account, ignore this email and it stays as it is.\n", code, minutes),
 		HTML: fmt.Sprintf(`<p>Mã xác nhận xoá tài khoản của bạn:</p>`+
 			`<p style="font-size:28px;font-weight:bold;letter-spacing:4px">%[1]s</p>`+
-			`<p>Nhập mã này để xoá vĩnh viễn tài khoản Second Bite. Mã dùng được trong %[2]d phút. `+
+			`<p>Nhập mã này để xoá vĩnh viễn tài khoản FREB. Mã dùng được trong %[2]d phút. `+
 			`Nếu bạn không yêu cầu xoá tài khoản, hãy bỏ qua email và tài khoản vẫn giữ nguyên.</p><hr>`+
 			`<p>Your account deletion code: <strong>%[1]s</strong></p>`+
-			`<p>Enter it to delete your Second Bite account for good. It works for %[2]d minutes. `+
+			`<p>Enter it to delete your FREB account for good. It works for %[2]d minutes. `+
 			`If you did not ask to delete your account, ignore this email and it stays as it is.</p>`,
 			html.EscapeString(code), minutes),
 	}

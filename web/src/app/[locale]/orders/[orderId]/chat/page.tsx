@@ -7,7 +7,7 @@ import { CustomerChat } from "@/features/chat/customer-chat";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Chat");
-  return { title: `${t("title")} · Second Bite`, robots: { index: false } };
+  return { title: `${t("title")} · FREB`, robots: { index: false } };
 }
 
 // A customer's chat with the seller of an order (SEC-117, Figma K7, K7b, WK8), reached by "Nhắn quán" on the order's

@@ -40,7 +40,7 @@ void main() {
       tester,
     ) async {
       await tester.pumpApp(const LegalScreen(document: LegalDocument.terms));
-      const title = '1. Second Bite là gì';
+      const title = '1. FREB là gì';
       // The heading of the section, not its entry in the list.
       final heading = find.text(title).last;
       final before = tester.getTopLeft(heading).dy;

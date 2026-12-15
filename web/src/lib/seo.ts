@@ -60,16 +60,16 @@ export function pageMetadata({
     },
     openGraph: {
       type: "website",
-      siteName: "Second Bite",
+      siteName: "FREB",
       url: localePath(locale, path),
-      title: title ?? "Second Bite",
+      title: title ?? "FREB",
       description,
       locale: ogLocales[locale],
       alternateLocale: routing.locales
         .filter((other) => other !== locale)
         .map((other) => ogLocales[other]),
     },
-    twitter: { card: "summary", title: title ?? "Second Bite", description },
+    twitter: { card: "summary", title: title ?? "FREB", description },
   };
 }
 

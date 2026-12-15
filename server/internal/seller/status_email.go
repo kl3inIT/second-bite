@@ -110,23 +110,23 @@ func statusEmail(to, name string, status Status, reason string) (notification.Em
 
 	switch status {
 	case StatusActive:
-		vi, en = "Cửa hàng "+name+" đã được duyệt", name+" is approved on Second Bite"
-		viBody = "Cửa hàng của bạn đã được duyệt. Bạn và nhân viên có thể đăng món, và khách sẽ thấy cửa hàng trên Second Bite."
-		enBody = "Your seller is approved. You and your staff can post offers, and customers see it on Second Bite."
+		vi, en = "Cửa hàng "+name+" đã được duyệt", name+" is approved on FREB"
+		viBody = "Cửa hàng của bạn đã được duyệt. Bạn và nhân viên có thể đăng món, và khách sẽ thấy cửa hàng trên FREB."
+		enBody = "Your seller is approved. You and your staff can post offers, and customers see it on FREB."
 	case StatusRejected:
-		vi, en = "Cửa hàng "+name+" chưa được duyệt", name+" was not approved on Second Bite"
+		vi, en = "Cửa hàng "+name+" chưa được duyệt", name+" was not approved on FREB"
 		viBody = "Cửa hàng của bạn chưa được duyệt. Lý do quản trị viên ghi lại:"
 		enBody = "Your seller was not approved. The reason the admin gave:"
 	case StatusBlocked:
-		vi, en = "Cửa hàng "+name+" đã bị tạm khoá", name+" is blocked on Second Bite"
+		vi, en = "Cửa hàng "+name+" đã bị tạm khoá", name+" is blocked on FREB"
 		viBody = "Cửa hàng của bạn đã bị tạm khoá: món đăng không còn hiện với khách, và chưa đăng thêm được. Lý do quản trị viên ghi lại:"
 		enBody = "Your seller is blocked: its offers no longer show to customers, and none can be posted. The reason the admin gave:"
 	case StatusDeleted:
-		vi, en = "Cửa hàng "+name+" sẽ bị xoá khỏi Second Bite", name+" will be deleted from Second Bite"
-		viBody = "Cửa hàng của bạn đã bị khoá và sẽ bị xoá khỏi Second Bite: khách không còn thấy cửa hàng " +
+		vi, en = "Cửa hàng "+name+" sẽ bị xoá khỏi FREB", name+" will be deleted from FREB"
+		viBody = "Cửa hàng của bạn đã bị khoá và sẽ bị xoá khỏi FREB: khách không còn thấy cửa hàng " +
 			"và không đặt thêm được. Các đơn đang chờ khách lấy vẫn giao như thường; khi các đơn này xong, " +
 			"cửa hàng bị xoá. Lý do quản trị viên ghi lại:"
-		enBody = "Your seller is blocked and will be deleted from Second Bite: customers no longer see it " +
+		enBody = "Your seller is blocked and will be deleted from FREB: customers no longer see it " +
 			"and cannot order. The orders still to collect are handed over as usual; once they are done, " +
 			"the seller is deleted. The reason the admin gave:"
 	case StatusPending:

@@ -8,16 +8,16 @@ void main() {
     group('renders', () {
       testWidgets("the product's name for a screen reader", (tester) async {
         final semantics = tester.ensureSemantics();
-        await tester.pumpApp(const AppWordmark(semanticLabel: 'Second Bite'));
+        await tester.pumpApp(const AppWordmark(semanticLabel: 'FREB'));
 
-        expect(find.bySemanticsLabel('Second Bite'), findsOneWidget);
+        expect(find.bySemanticsLabel('FREB'), findsOneWidget);
         semantics.dispose();
       });
 
       testWidgets('at the height it is given', (tester) async {
         await tester.pumpApp(
           const Center(
-            child: AppWordmark(semanticLabel: 'Second Bite', height: 32),
+            child: AppWordmark(semanticLabel: 'FREB', height: 32),
           ),
         );
 

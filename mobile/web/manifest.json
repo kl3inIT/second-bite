@@ -1,11 +1,11 @@
 {
-    "name": "Second Bite (preview)",
-    "short_name": "Second Bite",
+    "name": "FREB (preview)",
+    "short_name": "FREB",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A preview of the Second Bite app in a browser, for the team only.",
+    "description": "A preview of the FREB app in a browser, for the team only.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

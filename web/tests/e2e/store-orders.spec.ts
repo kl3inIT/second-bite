@@ -384,8 +384,8 @@ test.describe("the order tab of a store", () => {
     await page.goto(`/vi/stores/${store}`);
 
     await (await hydrated(page.getByRole("button", { name: "Quán góp ý", exact: true }))).click();
-    await page.getByRole("menuitem", { name: "Góp ý cho Second Bite" }).click();
-    const box = page.getByRole("dialog", { name: "Góp ý cho Second Bite" });
+    await page.getByRole("menuitem", { name: "Góp ý cho FREB" }).click();
+    const box = page.getByRole("dialog", { name: "Góp ý cho FREB" });
     await expect(box.getByText(/^Chỗ nào làm quán bị kẹt/)).toBeVisible();
     // Sent blank, it says so at the field.
     await box.getByRole("button", { name: "Gửi góp ý" }).click();

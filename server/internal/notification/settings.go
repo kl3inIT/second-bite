@@ -368,10 +368,10 @@ func (s *Service) SendTestEmail(ctx context.Context, to string) error {
 	err = s.SendEmail(ctx, Email{
 		Kind:    "settings-test",
 		To:      to,
-		Subject: "Second Bite: email thử / test email",
-		Text: "Cấu hình gửi email của Second Bite đang hoạt động.\n\n" +
-			"Second Bite's email settings work.",
-		HTML: "<p>Cấu hình gửi email của Second Bite đang hoạt động.</p><p>Second Bite's email settings work.</p>",
+		Subject: "FREB: email thử / test email",
+		Text: "Cấu hình gửi email của FREB đang hoạt động.\n\n" +
+			"FREB's email settings work.",
+		HTML: "<p>Cấu hình gửi email của FREB đang hoạt động.</p><p>FREB's email settings work.</p>",
 	})
 
 	if se, ok := errors.AsType[*sendError](err); ok {

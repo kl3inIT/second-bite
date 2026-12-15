@@ -26,7 +26,7 @@ test.describe("the terms and the privacy policy", () => {
   }) => {
     await page.goto("/vi/terms");
 
-    await expect(page).toHaveTitle("Điều khoản sử dụng · Second Bite");
+    await expect(page).toHaveTitle("Điều khoản sử dụng · FREB");
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/vi\/terms$/);
     await expect(page.locator('link[rel="alternate"][hreflang="en"]')).toHaveAttribute(
       "href",

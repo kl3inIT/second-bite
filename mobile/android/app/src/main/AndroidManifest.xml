@@ -8,7 +8,7 @@
     <!-- No backup: the session token (flutter_secure_storage) is encrypted with a Keystore key that
          never leaves the phone, so a restored copy could not be read, and a session stays on its phone. -->
     <application
-        android:label="Second Bite"
+        android:label="FREB"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false">

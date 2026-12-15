@@ -947,7 +947,7 @@ test.describe("posting a dish on the web", () => {
     await drawer.getByRole("button", { name: "Giải thích: Tối đa mỗi đơn" }).click();
     await expect(
       page.getByText(
-        "Khách đặt quá số này trong một đơn sẽ bị chặn. Để trống thì theo mức chung của Second Bite.",
+        "Khách đặt quá số này trong một đơn sẽ bị chặn. Để trống thì theo mức chung của FREB.",
       ),
     ).toBeVisible();
     await expectNoSeriousA11yViolations(page);

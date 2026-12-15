@@ -34,11 +34,9 @@ test.describe("the admin's discounts", () => {
     await expect(table.getByText("2 ưu đãi")).toBeVisible();
     await expectNoSeriousA11yViolations(page);
 
-    await (
-      await hydrated(table.getByRole("link", { name: "Chương trình hỗ trợ Second Bite" }))
-    ).click();
+    await (await hydrated(table.getByRole("link", { name: "Chương trình hỗ trợ FREB" }))).click();
     await expect(
-      page.getByRole("heading", { level: 1, name: "Chương trình hỗ trợ Second Bite" }),
+      page.getByRole("heading", { level: 1, name: "Chương trình hỗ trợ FREB" }),
     ).toBeVisible();
     await expect(page.getByText("Khách mới giảm 20.000đ")).toBeVisible();
     await expect(page.getByText("4.360.000đ")).toBeVisible();

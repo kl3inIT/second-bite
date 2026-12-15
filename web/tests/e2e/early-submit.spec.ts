@@ -187,7 +187,7 @@ test.describe("a form with a secret pressed before the page has hydrated", () =>
 
     const button = page.getByRole("button", { name: "Lưu cấu hình" });
     await page.getByLabel("Địa chỉ gửi").fill("noreply@example.com");
-    await page.getByLabel("Tên người gửi").fill("Second Bite");
+    await page.getByLabel("Tên người gửi").fill("FREB");
     await page.getByLabel("Host").fill("smtp.example.com");
     await page.getByLabel("Mật khẩu").fill("smtp early secret");
     expect(await isHydrated(button)).toBe(false);
