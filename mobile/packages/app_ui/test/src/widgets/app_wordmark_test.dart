@@ -16,9 +16,7 @@ void main() {
 
       testWidgets('at the height it is given', (tester) async {
         await tester.pumpApp(
-          const Center(
-            child: AppWordmark(semanticLabel: 'FREB', height: 32),
-          ),
+          const Center(child: AppWordmark(semanticLabel: 'FREB', height: 32)),
         );
 
         expect(tester.getSize(find.byType(AppWordmark)).height, 32);
