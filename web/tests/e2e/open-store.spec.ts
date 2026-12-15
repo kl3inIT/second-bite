@@ -557,7 +557,7 @@ test.describe("posting a dish on the web", () => {
     const pending = page.waitForEvent("download");
     await (await hydrated(page.getByRole("button", { name: "Xuất CSV" }))).click();
     const download = await pending;
-    expect(download.suggestedFilename()).toBe(`second-bite-history-${day}-${day}.csv`);
+    expect(download.suggestedFilename()).toBe(`freb-history-${day}-${day}.csv`);
     const csv = await readFile(await download.path(), "utf8");
     expect(csv).toContain(
       '"Túi bánh mì và croissant",1,"","","túi",114000,57000,114000,57000,"Đã giao"',
