@@ -145,7 +145,7 @@ var adminChanges = map[string]adminChange{
 		t.Helper()
 
 		return changeSettings(t, svc, admin, "/admin/email-settings", func(s map[string]any) {
-			s["senderName"] = "Second Bite (kiểm tra)"
+			s["senderName"] = "FREB (kiểm tra)"
 		})
 	}},
 	"sendTestEmail": {notAudited: "it sends one email and changes nothing", call: func(t *testing.T, svc service, admin http.Header) (response, func()) {

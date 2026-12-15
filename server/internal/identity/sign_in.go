@@ -337,7 +337,7 @@ func signInCodeEmail(to, code string) notification.Email {
 	return notification.Email{
 		Kind:    "sign-in-code",
 		To:      to,
-		Subject: "Mã đăng nhập Second Bite · Your Second Bite sign-in code",
+		Subject: "Mã đăng nhập FREB · Your FREB sign-in code",
 		Text: fmt.Sprintf("Mã đăng nhập của bạn: %[1]s\n"+
 			"Mã dùng được trong %[2]d phút. Nếu bạn không yêu cầu mã này, hãy bỏ qua email.\n\n"+
 			"Your sign-in code: %[1]s\n"+

@@ -185,7 +185,7 @@ func daySheet(d ShiftDay) shiftSheet {
 		widths: widerColumns(summaryWidths, orderWidths),
 	}
 
-	s.add("Second Bite – Báo cáo ngày " + dayText(d.Day))
+	s.add("FREB – Báo cáo ngày " + dayText(d.Day))
 	s.titles = append(s.titles, 1)
 	s.add()
 	s.add("Tổng hợp cả ngày")
@@ -264,7 +264,7 @@ func orderedText(o ShiftOrder) string {
 func dayText(day time.Time) string { return day.Format("02/01/2006") }
 
 func rangeTitle(r ShiftReport) string {
-	return "Second Bite – Báo cáo theo ca từ " + dayText(r.Since) + " đến " + dayText(r.Until)
+	return "FREB – Báo cáo theo ca từ " + dayText(r.Since) + " đến " + dayText(r.Until)
 }
 
 // shiftsLine names the shifts a workbook was cut by, as the admin set them.

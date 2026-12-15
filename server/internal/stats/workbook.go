@@ -187,7 +187,7 @@ func summaryRows(r Report, oneStore bool) [][]any {
 	}
 
 	rows := [][]any{
-		{"Báo cáo Second Bite", r.Since.Format(time.DateOnly) + " đến " + r.Until.Format(time.DateOnly)},
+		{"Báo cáo FREB", r.Since.Format(time.DateOnly) + " đến " + r.Until.Format(time.DateOnly)},
 		{wordStore, scope},
 		{"Khung giờ nhận", hours},
 		{wordPeople, c.People},

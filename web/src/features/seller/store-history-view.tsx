@@ -106,7 +106,7 @@ export function StoreHistoryView({
     const url = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }));
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = `second-bite-history-${range.since}-${range.until}.csv`;
+    anchor.download = `freb-history-${range.since}-${range.until}.csv`;
     anchor.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
   }

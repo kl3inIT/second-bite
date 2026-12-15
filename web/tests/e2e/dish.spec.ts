@@ -48,7 +48,7 @@ test.describe("a dish, its seller and the cart", () => {
     await expect(sheet.getByText("Hỏi quán về thành phần và dị ứng.")).toBeVisible();
     // The Terms' line on who answers for the food, where a buyer reads about it (SEC-188).
     await expect(
-      sheet.getByText(/^Second Bite chỉ kết nối bạn với quán; quán chịu trách nhiệm về chất lượng/),
+      sheet.getByText(/^FREB chỉ kết nối bạn với quán; quán chịu trách nhiệm về chất lượng/),
     ).toBeVisible();
     await expect(sheet.getByRole("link", { name: "Điều khoản" })).toHaveAttribute(
       "href",
@@ -222,7 +222,7 @@ test.describe("a dish, its seller and the cart", () => {
     await page.goto("/vi/cart");
     await expect(page.getByRole("button", { name: "Đặt món" })).toBeVisible();
     // The layout's template adds the name once.
-    await expect(page).toHaveTitle("Xác nhận đơn · Second Bite");
+    await expect(page).toHaveTitle("Xác nhận đơn · FREB");
     expect(await noSideways()).toBe(true);
   });
 

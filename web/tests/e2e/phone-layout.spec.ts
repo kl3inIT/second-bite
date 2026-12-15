@@ -57,7 +57,7 @@ for (const width of PHONE_WIDTHS) {
       await page.goto("/vi/search");
 
       await expect(page.getByRole("link", { name: "Về trang chủ", exact: true })).toBeVisible();
-      await expect(page.getByRole("link", { name: "Second Bite, về trang chủ" })).toHaveCount(0);
+      await expect(page.getByRole("link", { name: "FREB, về trang chủ" })).toHaveCount(0);
       await expect(page.getByRole("searchbox", { name: "Tìm món hoặc quán" })).toHaveCount(1);
     });
   });

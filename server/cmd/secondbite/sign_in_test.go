@@ -376,7 +376,7 @@ func checkSMTPPasswordFollowsServer(t *testing.T, svc service) {
 	checkStaleSettingsRefused(t, svc, auth)
 
 	withPassword := map[string]any{
-		"provider": "smtp", "senderAddress": "no-reply@secondbite.test", "senderName": "Second Bite",
+		"provider": "smtp", "senderAddress": "no-reply@secondbite.test", "senderName": "FREB",
 		"smtpHost": "smtp.example.com", "smtpPort": 587, "smtpSecurity": "starttls",
 		"smtpUsername": "relay-user", "smtpPassword": "relay-password",
 	}
@@ -467,13 +467,13 @@ func checkStaleSettingsRefused(t *testing.T, svc service, auth http.Header) {
 	settings, before := readSettings(t, svc, auth, path)
 
 	renamed := maps.Clone(settings)
-	renamed["senderName"] = "Second Bite (lần 1)"
+	renamed["senderName"] = "FREB (lần 1)"
 
 	if resp := saveSettings(t, svc, auth, path, before, renamed); resp.status != http.StatusNoContent {
 		t.Fatalf("saving: %d %s", resp.status, resp.body)
 	}
 
-	renamed["senderName"] = "Second Bite (lần 2)"
+	renamed["senderName"] = "FREB (lần 2)"
 	if p := saveSettings(t, svc, auth, path, before, renamed).problem(t, http.StatusPreconditionFailed); p.Code != "PLATFORM_CHANGED_SINCE_READ" {
 		t.Errorf("saving over a change made since reading: %q", p.Code)
 	}

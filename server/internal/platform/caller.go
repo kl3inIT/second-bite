@@ -69,12 +69,12 @@ var (
 		EN: "Sign in to continue.",
 	})
 	ErrAdminRequired = NewFailure("PLATFORM_ADMIN_REQUIRED", CategoryNotPermitted, Words{
-		VI: "Chỉ quản trị viên Second Bite mới làm được việc này.",
-		EN: "Only Second Bite admins may do this.",
+		VI: "Chỉ quản trị viên FREB mới làm được việc này.",
+		EN: "Only FREB admins may do this.",
 	})
 	ErrCrossOriginRefused = NewFailure("PLATFORM_CROSS_ORIGIN_REFUSED", CategoryNotPermitted, Words{
-		VI: "Thay đổi bằng phiên đăng nhập trên trình duyệt phải đến từ chính trang Second Bite.",
-		EN: "A change signed in by the session cookie must come from Second Bite's own pages.",
+		VI: "Thay đổi bằng phiên đăng nhập trên trình duyệt phải đến từ chính trang FREB.",
+		EN: "A change signed in by the session cookie must come from FREB's own pages.",
 	})
 )
 

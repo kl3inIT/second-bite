@@ -24,7 +24,7 @@ const messages: EmailSettingsMessages = {
 const saved: EmailSettingsBody = {
   provider: "smtp",
   senderAddress: "noreply@example.com",
-  senderName: "Second Bite",
+  senderName: "FREB",
   smtpHost: "smtp.example.com",
   smtpPort: 587,
   smtpSecurity: "starttls",
@@ -86,7 +86,7 @@ describe("the email settings' rules", () => {
     expect(bodyOf(valuesOf(saved))).toEqual({
       provider: "smtp",
       senderAddress: "noreply@example.com",
-      senderName: "Second Bite",
+      senderName: "FREB",
       smtpHost: "smtp.example.com",
       smtpPort: 587,
       smtpSecurity: "starttls",
@@ -96,7 +96,7 @@ describe("the email settings' rules", () => {
     expect(bodyOf({ ...valuesOf(saved), provider: "brevo", brevoApiKey: " key " })).toEqual({
       provider: "brevo",
       senderAddress: "noreply@example.com",
-      senderName: "Second Bite",
+      senderName: "FREB",
       brevoApiKey: "key",
     });
   });

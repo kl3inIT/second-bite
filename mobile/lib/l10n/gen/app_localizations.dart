@@ -101,7 +101,7 @@ abstract class AppLocalizations {
   /// The app's name, shown by the system and read for the wordmark
   ///
   /// In vi, this message translates to:
-  /// **'Second Bite'**
+  /// **'FREB'**
   String get appTitle;
 
   /// A price or a total of 0đ: food the shop gives away
@@ -263,10 +263,10 @@ abstract class AppLocalizations {
   /// Title of the introduction for a first visit
   ///
   /// In vi, this message translates to:
-  /// **'Second Bite là gì?'**
+  /// **'FREB là gì?'**
   String get introTitle;
 
-  /// What Second Bite is, in two sentences
+  /// What FREB is, in two sentences
   ///
   /// In vi, this message translates to:
   /// **'Món ngon còn lại cuối ngày của các quán ở Tasco Mall, giá thấp hơn. Bạn đặt trước rồi đến quầy nhận trong khung giờ của món.'**
@@ -383,7 +383,7 @@ abstract class AppLocalizations {
   /// The notice that the legal pages are drafts, as the web's Legal.draft
   ///
   /// In vi, this message translates to:
-  /// **'Bản nháp, đang chờ người sáng lập và luật sư xem xét. Nội dung có thể thay đổi trước khi Second Bite mở cho mọi người; những chỗ ghi “đang cập nhật” sẽ được bổ sung.'**
+  /// **'Bản nháp, đang chờ người sáng lập và luật sư xem xét. Nội dung có thể thay đổi trước khi FREB mở cho mọi người; những chỗ ghi “đang cập nhật” sẽ được bổ sung.'**
   String get legalDraft;
 
   /// When the legal pages last changed
@@ -401,19 +401,19 @@ abstract class AppLocalizations {
   /// The opening paragraph, as the web's Terms.intro
   ///
   /// In vi, this message translates to:
-  /// **'Điều khoản này là thỏa thuận giữa bạn và Second Bite khi bạn dùng trang web và ứng dụng Second Bite, với tư cách khách hàng hay người bán.'**
+  /// **'Điều khoản này là thỏa thuận giữa bạn và FREB khi bạn dùng trang web và ứng dụng FREB, với tư cách khách hàng hay người bán.'**
   String get legalTermsIntro;
 
   /// Section 1's heading, as the web's Terms.sections[0].title
   ///
   /// In vi, this message translates to:
-  /// **'1. Second Bite là gì'**
+  /// **'1. FREB là gì'**
   String get legalTermsSection1Title;
 
   /// Section 1's paragraphs, one blank line apart, as the web's Terms.sections[0].paragraphs
   ///
   /// In vi, this message translates to:
-  /// **'Second Bite là nền tảng phi lợi nhuận kết nối các quán còn món dư cuối ngày với khách muốn mua với giá thấp hơn. Second Bite không lấy hoa hồng trên doanh thu của quán.\n\nĐơn vị vận hành: đang cập nhật (tên, địa chỉ, mã số và giấy phép nếu có).\n\nMua bán món diễn ra giữa khách và quán. Second Bite cung cấp nơi đăng, tìm và đặt món; Second Bite không bán món và không kiểm tra món.'**
+  /// **'FREB là nền tảng phi lợi nhuận kết nối các quán còn món dư cuối ngày với khách muốn mua với giá thấp hơn. FREB không lấy hoa hồng trên doanh thu của quán.\n\nĐơn vị vận hành: đang cập nhật (tên, địa chỉ, mã số và giấy phép nếu có).\n\nMua bán món diễn ra giữa khách và quán. FREB cung cấp nơi đăng, tìm và đặt món; FREB không bán món và không kiểm tra món.'**
   String get legalTermsSection1Body;
 
   /// Section 2's heading, as the web's Terms.sections[1].title
@@ -437,7 +437,7 @@ abstract class AppLocalizations {
   /// Section 3's paragraphs, one blank line apart, as the web's Terms.sections[2].paragraphs
   ///
   /// In vi, this message translates to:
-  /// **'Chỉ đăng món thật sự còn dư, không phải món vẫn cần cho việc bán hàng bình thường.\n\nMô tả trung thực món, số lượng, giá gốc và giá bán; giá bán phải thấp hơn giá gốc ít nhất mức giảm tối thiểu do Second Bite quy định (hiện là 20%).\n\nChịu trách nhiệm về chất lượng, an toàn thực phẩm và thông tin về chất gây dị ứng của món, và kiểm tra món khi giao cho khách.\n\nẢnh và nội dung bạn đăng phải là của bạn hoặc bạn được phép dùng; bạn cho phép Second Bite hiển thị chúng trên nền tảng.'**
+  /// **'Chỉ đăng món thật sự còn dư, không phải món vẫn cần cho việc bán hàng bình thường.\n\nMô tả trung thực món, số lượng, giá gốc và giá bán; giá bán phải thấp hơn giá gốc ít nhất mức giảm tối thiểu do FREB quy định (hiện là 20%).\n\nChịu trách nhiệm về chất lượng, an toàn thực phẩm và thông tin về chất gây dị ứng của món, và kiểm tra món khi giao cho khách.\n\nẢnh và nội dung bạn đăng phải là của bạn hoặc bạn được phép dùng; bạn cho phép FREB hiển thị chúng trên nền tảng.'**
   String get legalTermsSection3Body;
 
   /// Section 4's heading, as the web's Terms.sections[3].title
@@ -473,7 +473,7 @@ abstract class AppLocalizations {
   /// Section 6's paragraphs, one blank line apart, as the web's Terms.sections[5].paragraphs
   ///
   /// In vi, this message translates to:
-  /// **'Đăng nội dung sai sự thật, vi phạm pháp luật hoặc của người khác; đặt món mà không có ý định lấy; can thiệp vào hệ thống hoặc dùng tài khoản của người khác.\n\nSecond Bite có thể ẩn món, tạm khóa quán hoặc tài khoản vi phạm điều khoản này.'**
+  /// **'Đăng nội dung sai sự thật, vi phạm pháp luật hoặc của người khác; đặt món mà không có ý định lấy; can thiệp vào hệ thống hoặc dùng tài khoản của người khác.\n\nFREB có thể ẩn món, tạm khóa quán hoặc tài khoản vi phạm điều khoản này.'**
   String get legalTermsSection6Body;
 
   /// Section 7's heading, as the web's Terms.sections[6].title
@@ -485,7 +485,7 @@ abstract class AppLocalizations {
   /// Section 7's paragraphs, one blank line apart, as the web's Terms.sections[6].paragraphs
   ///
   /// In vi, this message translates to:
-  /// **'Second Bite cố gắng giữ dịch vụ hoạt động ổn định nhưng không bảo đảm dịch vụ luôn sẵn sàng. Trong phạm vi pháp luật cho phép, Second Bite không chịu trách nhiệm về chất lượng món do quán bán; khiếu nại về món được gửi tới quán, và Second Bite hỗ trợ hai bên giải quyết.'**
+  /// **'FREB cố gắng giữ dịch vụ hoạt động ổn định nhưng không bảo đảm dịch vụ luôn sẵn sàng. Trong phạm vi pháp luật cho phép, FREB không chịu trách nhiệm về chất lượng món do quán bán; khiếu nại về món được gửi tới quán, và FREB hỗ trợ hai bên giải quyết.'**
   String get legalTermsSection7Body;
 
   /// Section 8's heading, as the web's Terms.sections[7].title
@@ -503,7 +503,7 @@ abstract class AppLocalizations {
   /// The opening paragraph, as the web's Privacy.intro
   ///
   /// In vi, this message translates to:
-  /// **'Second Bite là nền tảng phi lợi nhuận giúp các quán bán món còn dư cuối ngày với giá thấp hơn. Trang này cho biết chúng tôi thu dữ liệu cá nhân nào, để làm gì, lưu bao lâu, ai được xem, và bạn có những quyền gì, theo Luật Bảo vệ dữ liệu cá nhân 2025 và Nghị định 52/2013/NĐ-CP.'**
+  /// **'FREB là nền tảng phi lợi nhuận giúp các quán bán món còn dư cuối ngày với giá thấp hơn. Trang này cho biết chúng tôi thu dữ liệu cá nhân nào, để làm gì, lưu bao lâu, ai được xem, và bạn có những quyền gì, theo Luật Bảo vệ dữ liệu cá nhân 2025 và Nghị định 52/2013/NĐ-CP.'**
   String get legalPrivacyIntro;
 
   /// Section 1's heading, as the web's Privacy.sections[0].title
@@ -551,7 +551,7 @@ abstract class AppLocalizations {
   /// Section 4's paragraphs, one blank line apart, as the web's Privacy.sections[3].paragraphs
   ///
   /// In vi, this message translates to:
-  /// **'Người bán thấy tên hiển thị và đơn hàng của bạn với quán của họ; không thấy email của bạn. Khách thấy thông tin công khai của quán và món.\n\nQuản trị viên của Second Bite xem dữ liệu khi cần để vận hành và hỗ trợ.\n\nCác bên xử lý dữ liệu thay chúng tôi: nhà cung cấp máy chủ (Amazon Web Services; nơi đặt máy chủ: đang cập nhật), nhà cung cấp dịch vụ email (Brevo), và Google khi bạn chọn đăng nhập bằng Google. Nếu dữ liệu được lưu ở nước ngoài, chúng tôi sẽ nêu rõ tại đây.\n\nChúng tôi không bán dữ liệu của bạn và không dùng nó để quảng cáo.'**
+  /// **'Người bán thấy tên hiển thị và đơn hàng của bạn với quán của họ; không thấy email của bạn. Khách thấy thông tin công khai của quán và món.\n\nQuản trị viên của FREB xem dữ liệu khi cần để vận hành và hỗ trợ.\n\nCác bên xử lý dữ liệu thay chúng tôi: nhà cung cấp máy chủ (Amazon Web Services; nơi đặt máy chủ: đang cập nhật), nhà cung cấp dịch vụ email (Brevo), và Google khi bạn chọn đăng nhập bằng Google. Nếu dữ liệu được lưu ở nước ngoài, chúng tôi sẽ nêu rõ tại đây.\n\nChúng tôi không bán dữ liệu của bạn và không dùng nó để quảng cáo.'**
   String get legalPrivacySection4Body;
 
   /// Section 5's heading, as the web's Privacy.sections[4].title
@@ -599,7 +599,7 @@ abstract class AppLocalizations {
   /// Section 8's paragraphs, one blank line apart, as the web's Privacy.sections[7].paragraphs
   ///
   /// In vi, this message translates to:
-  /// **'Second Bite dành cho người từ 16 tuổi. Nếu bạn dưới 16 tuổi, hãy dùng cùng cha mẹ hoặc người giám hộ.'**
+  /// **'FREB dành cho người từ 16 tuổi. Nếu bạn dưới 16 tuổi, hãy dùng cùng cha mẹ hoặc người giám hộ.'**
   String get legalPrivacySection8Body;
 
   /// Section 9's heading, as the web's Privacy.sections[8].title
@@ -785,13 +785,13 @@ abstract class AppLocalizations {
   /// Asks for the emailed code instead of Google
   ///
   /// In vi, this message translates to:
-  /// **'{email} đã có tài khoản Second Bite. Nhận mã qua email này để đăng nhập.'**
+  /// **'{email} đã có tài khoản FREB. Nhận mã qua email này để đăng nhập.'**
   String signInGoogleNeedsCodeBody(String email);
 
   /// As signInGoogleNeedsCodeBody when the address is not known
   ///
   /// In vi, this message translates to:
-  /// **'Email của tài khoản Google này đã có tài khoản Second Bite. Nhận mã qua email để đăng nhập.'**
+  /// **'Email của tài khoản Google này đã có tài khoản FREB. Nhận mã qua email để đăng nhập.'**
   String get signInGoogleNeedsCodeBodyNoAddress;
 
   /// Any other failure
@@ -1013,7 +1013,7 @@ abstract class AppLocalizations {
   /// What deleting means, first on the screen
   ///
   /// In vi, this message translates to:
-  /// **'Bạn có thể xoá tài khoản Second Bite bất cứ lúc nào, trong ứng dụng hoặc tại trang này. Việc xoá là vĩnh viễn và không thể hoàn tác.'**
+  /// **'Bạn có thể xoá tài khoản FREB bất cứ lúc nào, trong ứng dụng hoặc tại trang này. Việc xoá là vĩnh viễn và không thể hoàn tác.'**
   String get deleteAccountIntro;
 
   /// The heading of what goes at once
@@ -1085,7 +1085,7 @@ abstract class AppLocalizations {
   /// What happens to the sellers the person owns
   ///
   /// In vi, this message translates to:
-  /// **'Xoá tài khoản sẽ đóng {sellers}: quán ngừng hiển thị với khách và nhân viên không quản lý được nữa, cho tới khi Second Bite xử lý.'**
+  /// **'Xoá tài khoản sẽ đóng {sellers}: quán ngừng hiển thị với khách và nhân viên không quản lý được nữa, cho tới khi FREB xử lý.'**
   String deleteAccountOwnerBody(String sellers);
 
   /// Shown to someone signed out
@@ -1403,7 +1403,7 @@ abstract class AppLocalizations {
   /// Who answers for the food, before the link to the terms
   ///
   /// In vi, this message translates to:
-  /// **'Second Bite chỉ kết nối bạn với quán; quán chịu trách nhiệm về chất lượng và vệ sinh an toàn thực phẩm của món.'**
+  /// **'FREB chỉ kết nối bạn với quán; quán chịu trách nhiệm về chất lượng và vệ sinh an toàn thực phẩm của món.'**
   String get dishSellerAnswers;
 
   /// The link to the terms on a dish's sheet

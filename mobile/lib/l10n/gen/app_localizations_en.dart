@@ -10,7 +10,7 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appTitle => 'Second Bite';
+  String get appTitle => 'FREB';
 
   @override
   String get priceFree => 'Free';
@@ -126,7 +126,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get introTitle => 'What is Second Bite?';
+  String get introTitle => 'What is FREB?';
 
   @override
   String get introBody =>
@@ -192,7 +192,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get legalDraft =>
-      'Draft, waiting for review by the founder and a lawyer. It may change before Second Bite opens to everyone; the parts marked “to be added” will be filled in.';
+      'Draft, waiting for review by the founder and a lawyer. It may change before FREB opens to everyone; the parts marked “to be added” will be filled in.';
 
   @override
   String legalUpdated(DateTime date) {
@@ -207,14 +207,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get legalTermsIntro =>
-      'These terms are the agreement between you and Second Bite when you use Second Bite\'s website and app, as a customer or as a seller.';
+      'These terms are the agreement between you and FREB when you use FREB\'s website and app, as a customer or as a seller.';
 
   @override
-  String get legalTermsSection1Title => '1. What Second Bite is';
+  String get legalTermsSection1Title => '1. What FREB is';
 
   @override
   String get legalTermsSection1Body =>
-      'Second Bite is a non-profit platform connecting shops with end-of-day surplus to customers who want it at a lower price. Second Bite takes no commission on a shop\'s sales.\n\nOperator: to be added (name, address, registration and licence if any).\n\nThe sale of food is between the customer and the shop. Second Bite provides the place to post, find and order; it neither sells nor inspects food.';
+      'FREB is a non-profit platform connecting shops with end-of-day surplus to customers who want it at a lower price. FREB takes no commission on a shop\'s sales.\n\nOperator: to be added (name, address, registration and licence if any).\n\nThe sale of food is between the customer and the shop. FREB provides the place to post, find and order; it neither sells nor inspects food.';
 
   @override
   String get legalTermsSection2Title => '2. Accounts';
@@ -228,7 +228,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get legalTermsSection3Body =>
-      'Post only genuine surplus, never food still needed for normal service.\n\nDescribe the food, quantity, original price and price truthfully; the price must be at least Second Bite\'s minimum discount below the original price (20% at present).\n\nYou are responsible for the food\'s quality, safety and allergen information, and for checking it at the handover.\n\nPhotos and text you post must be yours or yours to use; you allow Second Bite to show them on the platform.';
+      'Post only genuine surplus, never food still needed for normal service.\n\nDescribe the food, quantity, original price and price truthfully; the price must be at least FREB\'s minimum discount below the original price (20% at present).\n\nYou are responsible for the food\'s quality, safety and allergen information, and for checking it at the handover.\n\nPhotos and text you post must be yours or yours to use; you allow FREB to show them on the platform.';
 
   @override
   String get legalTermsSection4Title => '4. Customers\' responsibilities';
@@ -249,14 +249,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get legalTermsSection6Body =>
-      'Posting false, unlawful or someone else\'s content; ordering without meaning to collect; interfering with the system or using someone else\'s account.\n\nSecond Bite may hide a dish, or suspend a shop or an account that breaks these terms.';
+      'Posting false, unlawful or someone else\'s content; ordering without meaning to collect; interfering with the system or using someone else\'s account.\n\nFREB may hide a dish, or suspend a shop or an account that breaks these terms.';
 
   @override
   String get legalTermsSection7Title => '7. Limits of liability';
 
   @override
   String get legalTermsSection7Body =>
-      'Second Bite works to keep the service running but does not promise it is always available. To the extent the law allows, Second Bite is not responsible for the quality of food a shop sells; complaints about food go to the shop, and Second Bite helps both sides resolve them.';
+      'FREB works to keep the service running but does not promise it is always available. To the extent the law allows, FREB is not responsible for the quality of food a shop sells; complaints about food go to the shop, and FREB helps both sides resolve them.';
 
   @override
   String get legalTermsSection8Title => '8. Changes and governing law';
@@ -267,7 +267,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get legalPrivacyIntro =>
-      'Second Bite is a non-profit platform that helps shops sell their end-of-day surplus at a lower price. This page says what personal data we collect, why, how long we keep it, who can see it and what your rights are, under Vietnam\'s Personal Data Protection Law 2025 and Decree 52/2013/NĐ-CP.';
+      'FREB is a non-profit platform that helps shops sell their end-of-day surplus at a lower price. This page says what personal data we collect, why, how long we keep it, who can see it and what your rights are, under Vietnam\'s Personal Data Protection Law 2025 and Decree 52/2013/NĐ-CP.';
 
   @override
   String get legalPrivacySection1Title => '1. Who is responsible for your data';
@@ -295,7 +295,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get legalPrivacySection4Body =>
-      'Sellers see your display name and your orders with their shop, never your email address. Customers see a shop\'s and its dishes\' public details.\n\nSecond Bite\'s admins see data when operating and supporting the service requires it.\n\nProcessors acting for us: our hosting provider (Amazon Web Services; server location: to be added), our email provider (Brevo), and Google when you choose to sign in with Google. If data is kept outside Vietnam, we will say so here.\n\nWe do not sell your data or use it for advertising.';
+      'Sellers see your display name and your orders with their shop, never your email address. Customers see a shop\'s and its dishes\' public details.\n\nFREB\'s admins see data when operating and supporting the service requires it.\n\nProcessors acting for us: our hosting provider (Amazon Web Services; server location: to be added), our email provider (Brevo), and Google when you choose to sign in with Google. If data is kept outside Vietnam, we will say so here.\n\nWe do not sell your data or use it for advertising.';
 
   @override
   String get legalPrivacySection5Title => '5. Your rights';
@@ -323,7 +323,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get legalPrivacySection8Body =>
-      'Second Bite is for people aged 16 and over. If you are younger, use it with a parent or guardian.';
+      'FREB is for people aged 16 and over. If you are younger, use it with a parent or guardian.';
 
   @override
   String get legalPrivacySection9Title => '9. Changes to this policy';
@@ -429,12 +429,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String signInGoogleNeedsCodeBody(String email) {
-    return '$email already has a Second Bite account. Get a code at this address to sign in.';
+    return '$email already has a FREB account. Get a code at this address to sign in.';
   }
 
   @override
   String get signInGoogleNeedsCodeBodyNoAddress =>
-      'This Google account\'s address already has a Second Bite account. Get a code by email to sign in.';
+      'This Google account\'s address already has a FREB account. Get a code by email to sign in.';
 
   @override
   String get signInFailed => 'You could not be signed in. Please try again.';
@@ -550,7 +550,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deleteAccountIntro =>
-      'You can delete your Second Bite account at any time, in the app or on this page. Deleting it is permanent and cannot be undone.';
+      'You can delete your FREB account at any time, in the app or on this page. Deleting it is permanent and cannot be undone.';
 
   @override
   String get deleteAccountDeletedTitle => 'Deleted as soon as you confirm';
@@ -593,7 +593,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String deleteAccountOwnerBody(String sellers) {
-    return 'Deleting your account closes $sellers: it stops showing to customers and its staff can no longer manage it, until Second Bite steps in.';
+    return 'Deleting your account closes $sellers: it stops showing to customers and its staff can no longer manage it, until FREB steps in.';
   }
 
   @override
@@ -775,7 +775,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dishSellerAnswers =>
-      'Second Bite only connects you with the shop; the shop is responsible for the quality and food safety of the dish.';
+      'FREB only connects you with the shop; the shop is responsible for the quality and food safety of the dish.';
 
   @override
   String get dishTerms => 'Terms';

@@ -38,12 +38,12 @@ test.describe("the email settings", () => {
     await expect(save).toBeDisabled();
     await expectNoSeriousA11yViolations(page);
 
-    await (await hydrated(page.getByLabel("Tên người gửi"))).fill("Second Bite Tasco");
+    await (await hydrated(page.getByLabel("Tên người gửi"))).fill("FREB Tasco");
     await expect(page.getByText("Bạn có thay đổi chưa lưu")).toBeVisible();
     await save.click();
 
     await expect(page.getByText("Đã lưu cấu hình email")).toBeVisible();
-    await expect(page.getByLabel("Tên người gửi")).toHaveValue("Second Bite Tasco");
+    await expect(page.getByLabel("Tên người gửi")).toHaveValue("FREB Tasco");
     await expect(save).toBeDisabled();
   });
 
@@ -121,7 +121,7 @@ test.describe("the email settings", () => {
     await expectNoSeriousA11yViolations(page);
 
     await page.getByLabel("Địa chỉ gửi").fill("noreply@example.com");
-    await page.getByLabel("Tên người gửi").fill("Second Bite");
+    await page.getByLabel("Tên người gửi").fill("FREB");
     await page.getByLabel("Host").fill("smtp.example.com");
     await page.getByRole("button", { name: "Lưu cấu hình" }).click();
 

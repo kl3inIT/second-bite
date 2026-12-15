@@ -635,9 +635,7 @@ test.describe("notices of an order", () => {
     await orderAs(page, "Hà", "0900000027");
     await expect(page).toHaveURL(ORDER_URL);
     const card = page.getByRole("region", { name: "Báo khi món sẵn sàng" });
-    await expect(
-      card.getByText("Trên iPhone, cần thêm Second Bite vào màn hình chính"),
-    ).toBeVisible();
+    await expect(card.getByText("Trên iPhone, cần thêm FREB vào màn hình chính")).toBeVisible();
     await expect(card.getByRole("button", { name: "Bật", exact: true })).toHaveCount(0);
     // SEC-189: the steps open from "Xem cách", not before.
     const step = card.getByText("Chọn “Thêm vào MH chính”.");

@@ -43,7 +43,7 @@ func TestShiftWorkbook(t *testing.T) {
 		t.Fatalf("sheets %q, want the range's and one a day", got)
 	}
 
-	if got := readCell(t, f, "Ngày 22-11", "A1"); got != "Second Bite – Báo cáo ngày 22/11/2026" {
+	if got := readCell(t, f, "Ngày 22-11", "A1"); got != "FREB – Báo cáo ngày 22/11/2026" {
 		t.Errorf("the day's title is %q", got)
 	}
 
@@ -57,7 +57,7 @@ func TestShiftWorkbook(t *testing.T) {
 		t.Errorf("first order's list price = %q, want numeric 40000", got)
 	}
 
-	if got := readCell(t, f, sheetShiftSummary, "A1"); got != "Second Bite – Báo cáo theo ca từ 22/11/2026 đến 23/11/2026" {
+	if got := readCell(t, f, sheetShiftSummary, "A1"); got != "FREB – Báo cáo theo ca từ 22/11/2026 đến 23/11/2026" {
 		t.Errorf("the range's title is %q", got)
 	}
 

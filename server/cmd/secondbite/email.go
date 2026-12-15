@@ -23,7 +23,7 @@ func configureEmail(ctx context.Context, s *notification.Service, args []string,
 
 	provider := fs.String("provider", "", "smtp or brevo")
 	fs.StringVar(&c.SenderAddress, "sender-address", "", "the address emails come from")
-	fs.StringVar(&c.SenderName, "sender-name", "Second Bite", "the name emails come from")
+	fs.StringVar(&c.SenderName, "sender-name", "FREB", "the name emails come from")
 	fs.StringVar(&c.SMTPHost, "smtp-host", "", "the SMTP server")
 	fs.IntVar(&c.SMTPPort, "smtp-port", 0, "the SMTP port")
 	security := fs.String("smtp-security", "starttls", "starttls, tls or none")

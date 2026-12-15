@@ -310,7 +310,7 @@ void main() {
       expect(find.text('Email này đã có tài khoản'), findsOneWidget);
       expect(
         find.text(
-          'lan@company.vn đã có tài khoản Second Bite. '
+          'lan@company.vn đã có tài khoản FREB. '
           'Nhận mã qua email này để đăng nhập.',
         ),
         findsOneWidget,

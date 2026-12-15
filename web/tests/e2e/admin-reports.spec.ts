@@ -293,9 +293,7 @@ test.describe("the admin's report", () => {
     await dialog.getByRole("link", { name: "Xuất" }).click();
 
     await expect(page).toHaveURL(/\/vi\/admin\/reports\/print\?parts=/);
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Báo cáo Second Bite" }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Báo cáo FREB" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Lưu PDF" })).toBeVisible();
     await expect(page.getByRole("region", { name: "Sản phẩm", exact: true })).toBeVisible();
     await expect(page.getByRole("region", { name: "Tác động" })).toBeVisible();

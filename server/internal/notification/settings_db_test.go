@@ -16,7 +16,7 @@ import (
 )
 
 // senderName is who the test emails are from.
-const senderName = "Second Bite"
+const senderName = "FREB"
 
 // TestSettingsSaved runs in one database of its own, since the settings are
 // one row: the first save, a second first save, then a change with the
@@ -65,7 +65,7 @@ func TestSettingsSaved(t *testing.T) {
 		t.Fatalf("a change at the version read: %v", err)
 	}
 
-	checkLastChanges(t, pool, `[{"to": "Second Bite Tasco", "from": "Second Bite", "field": "senderName"}, {"field": "smtpUsername"}, {"field": "smtpPassword"}]`)
+	checkLastChanges(t, pool, `[{"to": "FREB Tasco", "from": "FREB", "field": "senderName"}, {"field": "smtpUsername"}, {"field": "smtpPassword"}]`)
 
 	checkTestEmail(admin, t, s)
 

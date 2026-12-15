@@ -2251,7 +2251,7 @@ function auditLog() {
         details: {
           provider: "smtp",
           changes: [
-            { field: "senderName", from: "Second Bite", to: "Second Bite Tasco" },
+            { field: "senderName", from: "FREB", to: "FREB Tasco" },
             { field: "smtpPassword" },
           ],
         },
@@ -3396,7 +3396,7 @@ function adminPromotionsOf(account) {
     adminPromotions.set(account.email, [
       {
         id: "pr-support",
-        name: "Chương trình hỗ trợ Second Bite",
+        name: "Chương trình hỗ trợ FREB",
         startsAt: "2026-10-26T00:00:00+07:00",
         endsAt: "2099-11-29T23:59:00+07:00",
         allSellers: true,
@@ -3832,7 +3832,7 @@ function emailSettingsOf(account) {
         : {
             provider: "smtp",
             senderAddress: "noreply@example.com",
-            senderName: "Second Bite",
+            senderName: "FREB",
             smtpHost: "smtp.example.com",
             smtpPort: 587,
             smtpSecurity: "starttls",

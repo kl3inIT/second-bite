@@ -10,7 +10,7 @@ class AppLocalizationsVi extends AppLocalizations {
   AppLocalizationsVi([String locale = 'vi']) : super(locale);
 
   @override
-  String get appTitle => 'Second Bite';
+  String get appTitle => 'FREB';
 
   @override
   String get priceFree => 'Miễn phí';
@@ -120,7 +120,7 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String get introTitle => 'Second Bite là gì?';
+  String get introTitle => 'FREB là gì?';
 
   @override
   String get introBody =>
@@ -186,7 +186,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get legalDraft =>
-      'Bản nháp, đang chờ người sáng lập và luật sư xem xét. Nội dung có thể thay đổi trước khi Second Bite mở cho mọi người; những chỗ ghi “đang cập nhật” sẽ được bổ sung.';
+      'Bản nháp, đang chờ người sáng lập và luật sư xem xét. Nội dung có thể thay đổi trước khi FREB mở cho mọi người; những chỗ ghi “đang cập nhật” sẽ được bổ sung.';
 
   @override
   String legalUpdated(DateTime date) {
@@ -201,14 +201,14 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get legalTermsIntro =>
-      'Điều khoản này là thỏa thuận giữa bạn và Second Bite khi bạn dùng trang web và ứng dụng Second Bite, với tư cách khách hàng hay người bán.';
+      'Điều khoản này là thỏa thuận giữa bạn và FREB khi bạn dùng trang web và ứng dụng FREB, với tư cách khách hàng hay người bán.';
 
   @override
-  String get legalTermsSection1Title => '1. Second Bite là gì';
+  String get legalTermsSection1Title => '1. FREB là gì';
 
   @override
   String get legalTermsSection1Body =>
-      'Second Bite là nền tảng phi lợi nhuận kết nối các quán còn món dư cuối ngày với khách muốn mua với giá thấp hơn. Second Bite không lấy hoa hồng trên doanh thu của quán.\n\nĐơn vị vận hành: đang cập nhật (tên, địa chỉ, mã số và giấy phép nếu có).\n\nMua bán món diễn ra giữa khách và quán. Second Bite cung cấp nơi đăng, tìm và đặt món; Second Bite không bán món và không kiểm tra món.';
+      'FREB là nền tảng phi lợi nhuận kết nối các quán còn món dư cuối ngày với khách muốn mua với giá thấp hơn. FREB không lấy hoa hồng trên doanh thu của quán.\n\nĐơn vị vận hành: đang cập nhật (tên, địa chỉ, mã số và giấy phép nếu có).\n\nMua bán món diễn ra giữa khách và quán. FREB cung cấp nơi đăng, tìm và đặt món; FREB không bán món và không kiểm tra món.';
 
   @override
   String get legalTermsSection2Title => '2. Tài khoản';
@@ -222,7 +222,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get legalTermsSection3Body =>
-      'Chỉ đăng món thật sự còn dư, không phải món vẫn cần cho việc bán hàng bình thường.\n\nMô tả trung thực món, số lượng, giá gốc và giá bán; giá bán phải thấp hơn giá gốc ít nhất mức giảm tối thiểu do Second Bite quy định (hiện là 20%).\n\nChịu trách nhiệm về chất lượng, an toàn thực phẩm và thông tin về chất gây dị ứng của món, và kiểm tra món khi giao cho khách.\n\nẢnh và nội dung bạn đăng phải là của bạn hoặc bạn được phép dùng; bạn cho phép Second Bite hiển thị chúng trên nền tảng.';
+      'Chỉ đăng món thật sự còn dư, không phải món vẫn cần cho việc bán hàng bình thường.\n\nMô tả trung thực món, số lượng, giá gốc và giá bán; giá bán phải thấp hơn giá gốc ít nhất mức giảm tối thiểu do FREB quy định (hiện là 20%).\n\nChịu trách nhiệm về chất lượng, an toàn thực phẩm và thông tin về chất gây dị ứng của món, và kiểm tra món khi giao cho khách.\n\nẢnh và nội dung bạn đăng phải là của bạn hoặc bạn được phép dùng; bạn cho phép FREB hiển thị chúng trên nền tảng.';
 
   @override
   String get legalTermsSection4Title => '4. Trách nhiệm của khách';
@@ -243,14 +243,14 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get legalTermsSection6Body =>
-      'Đăng nội dung sai sự thật, vi phạm pháp luật hoặc của người khác; đặt món mà không có ý định lấy; can thiệp vào hệ thống hoặc dùng tài khoản của người khác.\n\nSecond Bite có thể ẩn món, tạm khóa quán hoặc tài khoản vi phạm điều khoản này.';
+      'Đăng nội dung sai sự thật, vi phạm pháp luật hoặc của người khác; đặt món mà không có ý định lấy; can thiệp vào hệ thống hoặc dùng tài khoản của người khác.\n\nFREB có thể ẩn món, tạm khóa quán hoặc tài khoản vi phạm điều khoản này.';
 
   @override
   String get legalTermsSection7Title => '7. Giới hạn trách nhiệm';
 
   @override
   String get legalTermsSection7Body =>
-      'Second Bite cố gắng giữ dịch vụ hoạt động ổn định nhưng không bảo đảm dịch vụ luôn sẵn sàng. Trong phạm vi pháp luật cho phép, Second Bite không chịu trách nhiệm về chất lượng món do quán bán; khiếu nại về món được gửi tới quán, và Second Bite hỗ trợ hai bên giải quyết.';
+      'FREB cố gắng giữ dịch vụ hoạt động ổn định nhưng không bảo đảm dịch vụ luôn sẵn sàng. Trong phạm vi pháp luật cho phép, FREB không chịu trách nhiệm về chất lượng món do quán bán; khiếu nại về món được gửi tới quán, và FREB hỗ trợ hai bên giải quyết.';
 
   @override
   String get legalTermsSection8Title =>
@@ -262,7 +262,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get legalPrivacyIntro =>
-      'Second Bite là nền tảng phi lợi nhuận giúp các quán bán món còn dư cuối ngày với giá thấp hơn. Trang này cho biết chúng tôi thu dữ liệu cá nhân nào, để làm gì, lưu bao lâu, ai được xem, và bạn có những quyền gì, theo Luật Bảo vệ dữ liệu cá nhân 2025 và Nghị định 52/2013/NĐ-CP.';
+      'FREB là nền tảng phi lợi nhuận giúp các quán bán món còn dư cuối ngày với giá thấp hơn. Trang này cho biết chúng tôi thu dữ liệu cá nhân nào, để làm gì, lưu bao lâu, ai được xem, và bạn có những quyền gì, theo Luật Bảo vệ dữ liệu cá nhân 2025 và Nghị định 52/2013/NĐ-CP.';
 
   @override
   String get legalPrivacySection1Title =>
@@ -292,7 +292,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get legalPrivacySection4Body =>
-      'Người bán thấy tên hiển thị và đơn hàng của bạn với quán của họ; không thấy email của bạn. Khách thấy thông tin công khai của quán và món.\n\nQuản trị viên của Second Bite xem dữ liệu khi cần để vận hành và hỗ trợ.\n\nCác bên xử lý dữ liệu thay chúng tôi: nhà cung cấp máy chủ (Amazon Web Services; nơi đặt máy chủ: đang cập nhật), nhà cung cấp dịch vụ email (Brevo), và Google khi bạn chọn đăng nhập bằng Google. Nếu dữ liệu được lưu ở nước ngoài, chúng tôi sẽ nêu rõ tại đây.\n\nChúng tôi không bán dữ liệu của bạn và không dùng nó để quảng cáo.';
+      'Người bán thấy tên hiển thị và đơn hàng của bạn với quán của họ; không thấy email của bạn. Khách thấy thông tin công khai của quán và món.\n\nQuản trị viên của FREB xem dữ liệu khi cần để vận hành và hỗ trợ.\n\nCác bên xử lý dữ liệu thay chúng tôi: nhà cung cấp máy chủ (Amazon Web Services; nơi đặt máy chủ: đang cập nhật), nhà cung cấp dịch vụ email (Brevo), và Google khi bạn chọn đăng nhập bằng Google. Nếu dữ liệu được lưu ở nước ngoài, chúng tôi sẽ nêu rõ tại đây.\n\nChúng tôi không bán dữ liệu của bạn và không dùng nó để quảng cáo.';
 
   @override
   String get legalPrivacySection5Title => '5. Quyền của bạn';
@@ -321,7 +321,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get legalPrivacySection8Body =>
-      'Second Bite dành cho người từ 16 tuổi. Nếu bạn dưới 16 tuổi, hãy dùng cùng cha mẹ hoặc người giám hộ.';
+      'FREB dành cho người từ 16 tuổi. Nếu bạn dưới 16 tuổi, hãy dùng cùng cha mẹ hoặc người giám hộ.';
 
   @override
   String get legalPrivacySection9Title => '9. Thay đổi chính sách';
@@ -426,12 +426,12 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String signInGoogleNeedsCodeBody(String email) {
-    return '$email đã có tài khoản Second Bite. Nhận mã qua email này để đăng nhập.';
+    return '$email đã có tài khoản FREB. Nhận mã qua email này để đăng nhập.';
   }
 
   @override
   String get signInGoogleNeedsCodeBodyNoAddress =>
-      'Email của tài khoản Google này đã có tài khoản Second Bite. Nhận mã qua email để đăng nhập.';
+      'Email của tài khoản Google này đã có tài khoản FREB. Nhận mã qua email để đăng nhập.';
 
   @override
   String get signInFailed => 'Chưa đăng nhập được. Vui lòng thử lại.';
@@ -546,7 +546,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get deleteAccountIntro =>
-      'Bạn có thể xoá tài khoản Second Bite bất cứ lúc nào, trong ứng dụng hoặc tại trang này. Việc xoá là vĩnh viễn và không thể hoàn tác.';
+      'Bạn có thể xoá tài khoản FREB bất cứ lúc nào, trong ứng dụng hoặc tại trang này. Việc xoá là vĩnh viễn và không thể hoàn tác.';
 
   @override
   String get deleteAccountDeletedTitle => 'Bị xoá ngay khi bạn xác nhận';
@@ -590,7 +590,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String deleteAccountOwnerBody(String sellers) {
-    return 'Xoá tài khoản sẽ đóng $sellers: quán ngừng hiển thị với khách và nhân viên không quản lý được nữa, cho tới khi Second Bite xử lý.';
+    return 'Xoá tài khoản sẽ đóng $sellers: quán ngừng hiển thị với khách và nhân viên không quản lý được nữa, cho tới khi FREB xử lý.';
   }
 
   @override
@@ -772,7 +772,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get dishSellerAnswers =>
-      'Second Bite chỉ kết nối bạn với quán; quán chịu trách nhiệm về chất lượng và vệ sinh an toàn thực phẩm của món.';
+      'FREB chỉ kết nối bạn với quán; quán chịu trách nhiệm về chất lượng và vệ sinh an toàn thực phẩm của món.';
 
   @override
   String get dishTerms => 'Điều khoản';
