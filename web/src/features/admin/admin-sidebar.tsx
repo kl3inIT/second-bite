@@ -21,7 +21,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { Spinner } from "@/components/ui/spinner";
-import { BiteMark, Wordmark } from "@/components/wordmark";
+import { LogoMark, Wordmark } from "@/components/wordmark";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { signOut } from "@/lib/api/generated";
 
@@ -29,7 +29,7 @@ import { adminNav, isWithin } from "./nav";
 
 // The admin's sidebar (Figma Admin/Sidebar, 228:6027): the wordmark and the "Quản trị" tag, the menu by
 // group, then the language and the account at the foot, over the light sweep. The top bar's button folds it;
-// folded, it keeps the wordmark's bitten "o" and the icons, each named in a tooltip.
+// folded, it keeps the logo's "f" and the icons, each named in a tooltip.
 export function AdminSidebar({ email }: { email: string }) {
   const t = useTranslations("Admin");
   const pathname = usePathname();
@@ -44,7 +44,7 @@ export function AdminSidebar({ email }: { email: string }) {
             className="rounded-sm text-sidebar-foreground outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring"
           >
             <Wordmark className="group-data-[collapsible=icon]:hidden" />
-            <BiteMark className="hidden group-data-[collapsible=icon]:block" />
+            <LogoMark className="hidden group-data-[collapsible=icon]:block" />
             <span className="sr-only">{t("home")}</span>
           </Link>
         </div>

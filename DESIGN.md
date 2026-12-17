@@ -300,7 +300,7 @@ components:
 
 **Creative North Star: "Miếng cắn thứ hai" (the second bite)**
 
-Good food that someone has already started to love: a cookie with a bite taken out of it. The bite is the brand's mark, in the "o" of the wordmark and on the top right corner of every card, cut out in the colour of the ground as if the food had been tasted.
+Good food that someone has already started to love: a cookie with a bite taken out of it. The bite sits on the top right corner of every card, cut out in the colour of the ground as if the food had been tasted. The logo is the FREB wordmark (see Logo).
 
 The interface opens on a Tasco blue header crossed by a light sweep, over a pale sky ground, with white cards that carry real photographs of the food. One blue label on each photograph gives the discount, and red words under it say how many portions are left. Dense enough for one-handed use at the end of a shift, generous with photographs so food looks like food.
 
@@ -449,11 +449,15 @@ The small card of the sideways rows (Figma `rec/…`): 132px wide with no surfac
 
 The four tabs on a phone (Figma Bottom nav, 105:2515), floating 16px from the sides and the bottom: 64px high, fully rounded, one layer of liquid glass, alike on every ground: white at 45% over a 24px blur that also deepens the colours behind it, a single hairline of white at 60% and `elevation.nav`; no second edge inside it. The active tab is a Blue Wash pill with its icon and label in Tasco blue (`label-strong`); the others are muted (`label`). Every page shows the bar, the search lighting the home's tab, and ends with a space as tall as the bar so nothing is left under it.
 
+### Logo
+
+"freb" written in Pacifico, slanted 26° to the right and thickened by a stroke of its own colour, over an orange smile (`#FF7A2F`), a brush stroke that tapers at both ends and lifts at its right end. The letters take the colour of the text around them, Tasco blue on a light ground and white on Tasco blue; the smile stays orange on every ground and is the logo's only colour outside the palette. Where the word does not fit (the admin's folded sidebar, an icon below 32px) the "f" stands alone over its own smile. The app icon is the white logo on Tasco blue, filling 74% of the icon's width, 62% for a maskable icon and 50% for Android's adaptive foreground, so a round mask keeps all of it. Chosen with the founder on 17 December 2026 on the Figma board "FREB · Logo đề xuất"; Pacifico is under the SIL Open Font License, which allows its outlines in a logo.
+
 ### Splash
 
-The first page of a visit on a phone opens on the splash (Figma K0): the white wordmark, 48px high, over the tagline (`body-sm-strong`, white at 80%) on the header's blue. The other letters stand still while the bitten "o" falls into its place from above the screen, turning as it falls and bouncing twice (1 second); the tagline rises in after it. At 1.7 seconds the splash fades in 0.3 seconds to the page already drawn beneath it. With reduced motion it is gone at once, and a wide screen does not show it.
+The first page of a visit on a phone opens on the splash (Figma K0): the white wordmark, 80px high, over the tagline (`body-sm-strong`, white at 80%) on the header's blue. The wordmark writes itself: its letters rise in one after another, then the orange smile sweeps under them from the left (1 second); the tagline rises in after it. At 1.7 seconds the splash fades in 0.3 seconds to the page already drawn beneath it. With reduced motion it is gone at once, and a wide screen does not show it.
 
-While a page's list is fetched, the pale ground covers the screen with the blue wordmark (40px) in its middle, its letters hopping in a wave, still for reduced motion.
+While a page's list is fetched, the pale ground covers the screen with the blue wordmark (64px) in its middle, its letters hopping in a wave, still for reduced motion.
 
 ### Header foot and kind picker
 

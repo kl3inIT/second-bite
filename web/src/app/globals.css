@@ -49,7 +49,7 @@
   }
 }
 
-/* Figma K0: the bitten "o" drops into the wordmark, the tagline follows, then the splash fades and stops
+/* Figma K0: the wordmark writes itself, the tagline follows, then the splash fades and stops
    catching the pointer; once per visit. */
 @utility splash {
   animation: splash-out 300ms ease-in 1700ms forwards;
@@ -69,44 +69,36 @@
   }
 }
 
-/* The bitten "o" of the wordmark, its fourth letter, falls from the top of the screen into its place, turning
-   as it falls, and bounces twice before it settles. */
-@utility bite-drop {
-  & path:nth-child(4) {
+/* The wordmark writes itself: its letters rise in one after another, then the orange smile sweeps under them from
+   the left. */
+@utility logo-write {
+  & path {
     transform-box: fill-box;
-    transform-origin: center;
-    animation: bite-drop 1000ms linear 150ms both;
+    animation: letter-in 360ms cubic-bezier(0, 0.55, 0.45, 1) both;
+    animation-delay: calc(150ms + var(--letter) * 110ms);
+  }
+  & path.logo-smile {
+    transform-origin: left center;
+    animation: smile-sweep 420ms cubic-bezier(0.55, 0, 0.45, 1) 650ms both;
   }
   @media (prefers-reduced-motion: reduce) {
-    & path:nth-child(4) {
+    & path,
+    & path.logo-smile {
       animation: none;
     }
   }
 }
 
-@keyframes bite-drop {
+@keyframes letter-in {
   from {
-    transform: translateY(-60vh) rotate(-240deg);
-    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+    opacity: 0;
+    transform: translateY(25%);
   }
-  55% {
-    transform: none;
-    animation-timing-function: cubic-bezier(0, 0.55, 0.45, 1);
-  }
-  72% {
-    transform: translateY(-45%);
-    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
-  }
-  86% {
-    transform: none;
-    animation-timing-function: cubic-bezier(0, 0.55, 0.45, 1);
-  }
-  93% {
-    transform: translateY(-12%);
-    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
-  }
-  to {
-    transform: none;
+}
+
+@keyframes smile-sweep {
+  from {
+    transform: scaleX(0);
   }
 }
 
