@@ -31,8 +31,8 @@ describe("pageMetadata", () => {
 });
 
 describe("absoluteUrl", () => {
-  it("builds a page's address on the public origin", () => {
-    expect(absoluteUrl("vi", "/privacy")).toMatch(/^https?:\/\/[^/]+\/vi\/privacy$/);
+  it("builds a page's address on the default production origin", () => {
+    expect(absoluteUrl("vi", "/privacy")).toBe("https://freb.tech/vi/privacy");
   });
 });
 

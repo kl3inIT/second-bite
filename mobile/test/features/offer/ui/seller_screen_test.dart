@@ -15,6 +15,10 @@ import '../../../helpers/helpers.dart';
 class _MockOfferRepository extends Mock implements OfferRepository;
 
 void main() {
+  test('shares store links on the production origin', () {
+    expect(siteOrigin, 'https://freb.tech');
+  });
+
   group(SellerScreen, () {
     late OfferRepository repository;
     // Before every window in the samples, so each dish can be ordered.
