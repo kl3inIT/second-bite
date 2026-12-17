@@ -52,7 +52,7 @@ Second Bite connects sellers that have genuine edible surplus with nearby people
 
 - **Name:** "Second Bite", in both languages.
 - **Tagline:** "A second chance for good food." Its Vietnamese form is still to be chosen.
-- **Logo:** the "second bite" wordmark, its "o" a bitten cookie (Figma "Secondbite", `logo/wordmark`).
+- **Logo:** the FREB wordmark, "freb" written in Pacifico slanted 26° over an orange smile, chosen on 17 December 2026 (DESIGN.md, Logo).
 - **Not inherited:** the founder's prototype is a reference for features and roles only. Its interface, colours, layout, font and "s." mark are not part of the identity.
 - **Voice:** to be chosen from research (how Vietnamese apps address customers and merchants, and how the words for surplus food are received).
 

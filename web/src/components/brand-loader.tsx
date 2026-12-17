@@ -9,7 +9,7 @@ export function BrandLoader() {
 
   return (
     <output className="fixed inset-0 z-50 flex items-center justify-center bg-background text-primary">
-      <Wordmark className="h-10 letters-wave" />
+      <Wordmark className="h-16 letters-wave" />
       <span className="sr-only">{t("loading")}</span>
     </output>
   );

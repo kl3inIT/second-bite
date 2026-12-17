@@ -13,7 +13,7 @@ export async function SignInHero({ register = false }: { register?: boolean }) {
       data-decorative
       className="relative hidden bg-sky text-primary-foreground lg:col-span-2 lg:flex lg:flex-col lg:items-center lg:justify-center"
     >
-      <Wordmark className="absolute top-8 left-8 h-7.5" />
+      <Wordmark className="absolute top-8 left-8 h-12" />
       <p className="text-center text-hero">
         {t("heroLine1")}
         <br />
