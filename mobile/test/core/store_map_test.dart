@@ -13,8 +13,8 @@ void main() {
         'https://preview.secondbite.vadan.app/map-style.json',
       );
       expect(
-        mapStyleUri('https://secondbite.vadan.app/api/').toString(),
-        'https://secondbite.vadan.app/map-style.json',
+        mapStyleUri('https://freb.tech/api/').toString(),
+        'https://freb.tech/map-style.json',
       );
     });
 

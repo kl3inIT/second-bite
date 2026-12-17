@@ -110,7 +110,7 @@ func TestSearchAsksInHanoiWithAUserAgent(t *testing.T) {
 		t.Fatalf("search = %v, %v", got, err)
 	}
 
-	if agent != userAgent || bbox != "105.25,20.53,106.06,21.42" || q != "12 pho hoa lam" {
+	if agent != "FREB/1.0 (+https://freb.tech)" || bbox != "105.25,20.53,106.06,21.42" || q != "12 pho hoa lam" {
 		t.Errorf("asked with agent %q, bbox %q and q %q", agent, bbox, q)
 	}
 }

@@ -72,7 +72,7 @@ func TestReverseAsksWithAUserAgent(t *testing.T) {
 		t.Fatalf("reverse = %q, %v", got, err)
 	}
 
-	if agent != userAgent || lat != "21.036700" {
+	if agent != "FREB/1.0 (+https://freb.tech)" || lat != "21.036700" {
 		t.Errorf("asked with agent %q and lat %q", agent, lat)
 	}
 }

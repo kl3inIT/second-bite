@@ -17,7 +17,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 /// Where the site answers, for a store's link to share: the address a
 /// person opens in a browser, whichever API the app calls.
-const siteOrigin = 'https://secondbite.vadan.app';
+const siteOrigin = 'https://freb.tech';
 
 /// {@template seller_screen}
 /// A store's dishes tonight, as the web's `/sellers/[id]` on a phone (Figma

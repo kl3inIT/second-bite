@@ -44,7 +44,7 @@ type PushConfig struct {
 	// `secondbite push keys` writes them.
 	PublicKey  string
 	PrivateKey string
-	// SiteURL is the web's origin, such as https://secondbite.vadan.app: the
+	// SiteURL is the web's origin, such as https://freb.tech: the
 	// pages a push opens are on it, and push services read it as who sends.
 	SiteURL string
 }

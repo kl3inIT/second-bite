@@ -65,7 +65,7 @@ All five variables are needed, or none. Without them Apple is off, and a partial
 
 | Variable | What | Where it comes from |
 | --- | --- | --- |
-| `SECONDBITE_APPLE_CLIENT_IDS` | The bundle ID, `vn.secondbite.secondBite` | Public |
+| `SECONDBITE_APPLE_CLIENT_IDS` | The bundle ID, `tech.freb.app` | Public |
 | `SECONDBITE_APPLE_TEAM_ID` | The developer team's ID | Apple Developer account |
 | `SECONDBITE_APPLE_KEY_ID` | The Sign in with Apple key's ID | Apple Developer › Keys |
 | `SECONDBITE_APPLE_PRIVATE_KEY` | The key's `.p8` file, PEM | Apple Developer › Keys; a secret |

@@ -19,7 +19,7 @@ const (
 	// asks (its usage policy). A pilot with a few sellers opening stores stays far under that.
 	nominatimURL     = "https://nominatim.openstreetmap.org"
 	nominatimTimeout = 5 * time.Second
-	userAgent        = "SecondBite/1.0 (+https://secondbite.vadan.app)"
+	userAgent        = "FREB/1.0 (+https://freb.tech)"
 )
 
 // geocoder turns a point into the address people write there.

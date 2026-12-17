@@ -36,7 +36,7 @@ jobs:
     timeout-minutes: 30
     environment:
       name: ${{ inputs.environment }}
-      url: ${{ inputs.environment == 'production' && 'https://secondbite.vadan.app' || 'https://preview.secondbite.vadan.app' }}
+      url: ${{ inputs.environment == 'production' && 'https://freb.tech' || 'https://preview.secondbite.vadan.app' }}
     steps:
       - name: Resolve a successful main release
         id: release

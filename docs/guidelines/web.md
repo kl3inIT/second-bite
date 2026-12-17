@@ -43,7 +43,7 @@ How the web application in `web/` realizes the [conventions](../conventions.md).
 ## Search and answer engines
 
 - Every page's metadata comes from `pageMetadata` (`src/lib/seo.ts`): its title, which the layout's template ends in "· Second Bite", its description, its canonical address and the same page in the other language with `x-default` the Vietnamese one, and Open Graph. A page that is someone's own or passing (account, sign-in, errors) passes `index: false` and gets `noindex` instead.
-- Absolute addresses are built on `SECONDBITE_SITE_ORIGIN`, read at build time; without it, it falls back to production's, `https://secondbite.vadan.app`.
+- Absolute addresses are built on `SECONDBITE_SITE_ORIGIN`, read at build time; without it, it falls back to production's, `https://freb.tech`.
 - Structured data is JSON-LD through `JsonLd` (`src/components/json-ld.tsx`), escaped as the Next.js guide shows. The layout describes the `Organization` and the `WebSite`; a page adds what it is, as the legal pages add a `WebPage` with its sections as parts an answer engine can cite.
 - A page with sections gives each a heading and an `id`, lists them in a contents `nav`, and marks dates with `<time datetime>`.
 - `src/app/sitemap.ts` lists the public pages in both languages with their alternates; `src/app/robots.ts` names it and lets crawlers in only where `SECONDBITE_INDEXABLE=true`, which production alone sets.
