@@ -21,7 +21,7 @@ String orderTopic(String orderId) => 'order:$orderId';
 
 /// Where the live socket answers: the API's origin with `ws` for `http`,
 /// `wss` for `https`, and `/live` after its path, so production's
-/// `https://secondbite.vadan.app/api` is `wss://…/api/live`, as the web
+/// `https://freb.tech/api` is `wss://…/api/live`, as the web
 /// reaches it.
 Uri liveUri(String origin) {
   final api = Uri.parse(origin);

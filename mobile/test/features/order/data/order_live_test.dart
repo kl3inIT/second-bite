@@ -13,8 +13,8 @@ void main() {
   group('liveUri', () {
     test('turns https into wss and adds live after the path', () {
       expect(
-        liveUri('https://secondbite.vadan.app/api').toString(),
-        'wss://secondbite.vadan.app/api/live',
+        liveUri('https://freb.tech/api').toString(),
+        'wss://freb.tech/api/live',
       );
     });
 

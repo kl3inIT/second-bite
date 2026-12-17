@@ -4,12 +4,9 @@ import { routing } from "@/i18n/routing";
 
 /**
  * The public origin the absolute addresses of search engines are built on: canonical and alternate links,
- * Open Graph and the sitemap. Set at build time; until a production address is chosen it is staging's, the
- * only public host (docs/increments/completed/sec-52-legal-error-account-screens/design.md).
+ * Open Graph and the sitemap. Set at build time; defaults to production's origin, `https://freb.tech`.
  */
-export const siteOrigin = new URL(
-  process.env.SECONDBITE_SITE_ORIGIN ?? "https://secondbite.vadan.app",
-);
+export const siteOrigin = new URL(process.env.SECONDBITE_SITE_ORIGIN ?? "https://freb.tech");
 
 /** A page's address in one language: `/vi`, `/en/terms`. */
 export function localePath(locale: string, path: `/${string}` | "" = ""): string {

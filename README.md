@@ -6,7 +6,7 @@ Second Bite is a non-profit, bilingual (Vietnamese and English) platform for gen
 
 ## State of the repository
 
-The pilot runs on production at `secondbite.vadan.app`, with staging at `preview.secondbite.vadan.app`: a Go service over PostgreSQL ([how to run it](docs/runbooks/backend.md)), the Next.js web for customers, stores and admins, and a Flutter app still short of its ordering and store screens; [ARCHITECTURE.md](ARCHITECTURE.md) says what each does. The repository also holds the product brief, the vision and roadmap, the engineering conventions, the research done before design, and the pilot's domain model.
+The pilot runs on production at `freb.tech` (`secondbite.vadan.app` still serves the same production for app builds made before the move), with staging at `preview.secondbite.vadan.app`: a Go service over PostgreSQL ([how to run it](docs/runbooks/backend.md)), the Next.js web for customers, stores and admins, and a Flutter app still short of its ordering and store screens; [ARCHITECTURE.md](ARCHITECTURE.md) says what each does. The repository also holds the product brief, the vision and roadmap, the engineering conventions, the research done before design, and the pilot's domain model.
 
 | Start here | For |
 | --- | --- |

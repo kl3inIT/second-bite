@@ -29,10 +29,10 @@ A green deployment means the release is running and healthy. It does not claim t
 
 | Environment | Address | Deployed |
 | --- | --- | --- |
-| Production | `https://secondbite.vadan.app`, the address sellers and buyers use | By hand only, with the approval of the GitHub environment `production`'s reviewer |
+| Production | `https://freb.tech`, the address sellers and buyers use (`https://secondbite.vadan.app` still serves the same production for app builds made before the move) | By hand only, with the approval of the GitHub environment `production`'s reviewer |
 | Staging | `https://preview.secondbite.vadan.app`, and the Flutter app in a browser at `https://preview.secondbite.vadan.app/mobile/` | After every successful Release run when the repository variable `STAGING_AUTO_DEPLOY` is `true`, and by hand at any time |
 
-Until 31 October 2026 the composition at `secondbite.vadan.app` was staging. That day it became production, with its data (SEC-185); staging was provisioned again, with an empty database, at `preview.secondbite.vadan.app`, the address that had served only the app's preview.
+Until 31 October 2026 the composition at `secondbite.vadan.app` was staging. That day it became production, with its data (SEC-185); staging was provisioned again, with an empty database, at `preview.secondbite.vadan.app`, the address that had served only the app's preview. On 17 December 2026 production's public address moved to `freb.tech` (with `www.freb.tech` redirecting to it); `secondbite.vadan.app` stays on the same production containers so app builds made before that day keep working.
 
 Production takes a release that has already run on staging. To deploy by hand:
 
@@ -151,7 +151,7 @@ What each secret does ([backend runbook](backend.md)):
 - Replacing `email-settings-key` makes the stored email provider key unreadable until an admin enters it again.
 - Replacing `sign-in-code-key` voids the codes sent in the last 15 minutes.
 
-**Web Push** (SEC-25). The VAPID key pair is made by the server's own command, in the running image, with no network. It writes the private key to the secrets and prints only the public key, which goes into `.env.staging`. Production's pair was made on 22 October 2026, when it was still staging's, and staging's own on 31 October 2026; each environment's `SECONDBITE_SITE_URL` is its own origin, checked on the host on 5 November 2026.
+**Web Push** (SEC-25). The VAPID key pair is made by the server's own command, in the running image, with no network. It writes the private key to the secrets and prints only the public key, which goes into `.env.staging`. Production's pair was made on 22 October 2026, when it was still staging's, and staging's own on 31 October 2026; each environment's `SECONDBITE_SITE_URL` is its own origin, checked on the host on 5 November 2026. On 17 December 2026 production's `.env.production` was updated to `SECONDBITE_SITE_URL=https://freb.tech` (taking effect at the next production deploy).
 
 ```sh
 root=/apps/secondbite-staging
@@ -198,16 +198,16 @@ release=$(sudo sed --quiet 's/^SECONDBITE_RELEASE=//p' "$root/deployments/curren
 sudo docker compose --project-name secondbite-staging --env-file "$root/.env.staging"   --env-file "$root/incoming/$release/images.env" --file "$root/incoming/$release/compose.base.yaml"   --file "$root/incoming/$release/compose.staging.yaml" up --detach --wait server
 ```
 
-Later deployments read the same `.env.staging`, so the value stays. The client is of type "Web application", with `https://secondbite.vadan.app` and `https://preview.secondbite.vadan.app` among its authorised JavaScript origins and no redirect URI: the web takes Google's ID token in a popup. Production and staging use the same client. Its consent screen is published, so anyone with a Google account can sign in (confirmed by the project's owner on 31 October 2026). Its client secret is not used anywhere; keep it out of the host. An empty value leaves Google off, and `GET /api/auth/methods` then answers `{}`.
+Later deployments read the same `.env.staging`, so the value stays. The client is of type "Web application", with `https://freb.tech`, `https://www.freb.tech`, `https://secondbite.vadan.app` and `https://preview.secondbite.vadan.app` among its authorised JavaScript origins and no redirect URI: the web takes Google's ID token in a popup. Production and staging use the same client. Its consent screen is published, so anyone with a Google account can sign in (confirmed by the project's owner on 31 October 2026). Its client secret is not used anywhere; keep it out of the host. An empty value leaves Google off, and `GET /api/auth/methods` then answers `{}`.
 
 **Signing in with Apple** (SEC-38), once the Apple Developer account exists:
 
-1. **The key.** In Certificates, Identifiers & Profiles, enable "Sign in with Apple" on the App ID `vn.secondbite.secondBite`, and create a key with Sign in with Apple for it. Its `.p8` file can be downloaded only once. Note its Key ID and the team ID.
+1. **The key.** In Certificates, Identifiers & Profiles, enable "Sign in with Apple" on the App ID `tech.freb.app`, and create a key with Sign in with Apple for it. Its `.p8` file can be downloaded only once. Note its Key ID and the team ID.
 2. **Email to private relay addresses.** Under Services › "Sign in with Apple for Email Communication", register the domain the email provider sends from, so that the codes reach private relay addresses. Mail from that domain must pass SPF or DKIM.
 3. **The secrets.** On the host, write the two secrets as files owned by uid 65532, mode 0400:
    - the `.p8` file as `secrets/apple-private-key`;
    - the output of `openssl rand -base64 32` as `secrets/apple-token-key`. Never print it. A new key cannot read the tokens sealed under the old one.
-4. **The compose overlay.** Add the two files to the environment's compose overlay as the secrets `SECONDBITE_APPLE_PRIVATE_KEY` and `SECONDBITE_APPLE_TOKEN_KEY`. Pass `SECONDBITE_APPLE_CLIENT_IDS=vn.secondbite.secondBite`, `SECONDBITE_APPLE_TEAM_ID` and `SECONDBITE_APPLE_KEY_ID` from `.env.staging`, as Google's client IDs are. Then recreate the server as above.
+4. **The compose overlay.** Add the two files to the environment's compose overlay as the secrets `SECONDBITE_APPLE_PRIVATE_KEY` and `SECONDBITE_APPLE_TOKEN_KEY`. Pass `SECONDBITE_APPLE_CLIENT_IDS=tech.freb.app`, `SECONDBITE_APPLE_TEAM_ID` and `SECONDBITE_APPLE_KEY_ID` from `.env.staging`, as Google's client IDs are. Then recreate the server as above.
 
 All five values are needed, or none: a partial set stops the server at start. Once they are set, `GET /api/auth/methods` answers `apple: {}`, and the iOS app shows its button.
 
@@ -225,7 +225,7 @@ Then record the date of that first deployment in the [persistence guideline](../
 
 ### The reverse proxy
 
-Create a proxy host in Nginx Proxy Manager for each environment with these settings, shown for staging; production's names `secondbite.vadan.app` and the `secondbite-production-*` containers:
+Create a proxy host in Nginx Proxy Manager for each environment with these settings, shown for staging; production's names `freb.tech` (and `secondbite.vadan.app` for older app builds) and the `secondbite-production-*` containers:
 - domain `preview.secondbite.vadan.app`;
 - forwards to `http://secondbite-staging-web:3000`;
 - a Let's Encrypt certificate, Force SSL, HTTP/2 and Block Common Exploits.
@@ -267,7 +267,7 @@ location /map/ {
 }
 ```
 
-Production's proxy host is id 10, and its certificate is id 11, renewed by Nginx Proxy Manager.
+Production's public proxy host, `freb.tech`, is id 13, added on 17 December 2026: it forwards to `http://secondbite-production-web:3000` with the same advanced configuration as host 10 (`/api/` to `secondbite-production-server`, `/map/` to `secondbite-production-map`), Force SSL, HTTP/2, Block Common Exploits, HSTS without subdomains, and Let's Encrypt certificate id 14 (covering `freb.tech` and `www.freb.tech`). Redirection host id 1 redirects `www.freb.tech` to `https://freb.tech` with 301, preserving the path, Force SSL and certificate id 14. Proxy host id 10 (`secondbite.vadan.app`, certificate id 11, renewed by Nginx Proxy Manager) stays unchanged on the same production containers so app builds made before 17 December 2026 keep working. Production's `.env.production` sets `SECONDBITE_SITE_URL=https://freb.tech` (updated on 17 December 2026, taking effect at the next production deploy).
 
 Staging's proxy host, `preview.secondbite.vadan.app`, is id 11, with certificate id 12; the address served only the app's preview until 31 October 2026, and then became staging's (SEC-185). It forwards to `http://secondbite-staging-web:3000` with the same certificate options, and its advanced configuration serves the API, the map and the app's preview at `/mobile/` on the same origin, so neither the web nor the app needs CORS, and keeps all of it out of search even while a container is down:
 

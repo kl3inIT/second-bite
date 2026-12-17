@@ -17,9 +17,7 @@ part 'api.g.dart';
 /// computer it runs on.
 const apiOrigin = String.fromEnvironment(
   'SECONDBITE_API_ORIGIN',
-  defaultValue: kReleaseMode
-      ? 'https://secondbite.vadan.app/api'
-      : 'http://10.0.2.2:3190',
+  defaultValue: kReleaseMode ? 'https://freb.tech/api' : 'http://10.0.2.2:3190',
 );
 
 /// The generated client of `api/openapi.yaml`, configured once: the origin,

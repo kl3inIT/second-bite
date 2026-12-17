@@ -31,7 +31,7 @@ const (
 	testGivenName = "Lan"
 	// testName is the name Apple shares, family name first.
 	testName     = "Nguyễn Lan"
-	testBundleID = "vn.secondbite.secondBite"
+	testBundleID = "tech.freb.app"
 	testTeamID   = "TEAM123456"
 	testKeyID    = "KEY1234567"
 )
@@ -158,7 +158,7 @@ func (f *fakeApple) config(t *testing.T) AppleConfig {
 	_, _ = rand.Read(tokenKey)
 
 	return AppleConfig{
-		ClientIDs: []string{"vn.secondbite.other", testBundleID}, TeamID: testTeamID, KeyID: testKeyID,
+		ClientIDs: []string{"tech.freb.other", testBundleID}, TeamID: testTeamID, KeyID: testKeyID,
 		PrivateKey: string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der})), TokenKey: tokenKey,
 	}
 }
@@ -209,7 +209,7 @@ func TestAppleVerify(t *testing.T) {
 		ok    bool
 	}{
 		{"a well-formed token", iss.appleToken(t, "1", "a@icloud.com", testNonce, nil), testNonce, true},
-		{"another of our bundle IDs", iss.appleToken(t, "1", "a@icloud.com", testNonce, func(c map[string]any) { c["aud"] = "vn.secondbite.other" }), testNonce, true},
+		{"another of our bundle IDs", iss.appleToken(t, "1", "a@icloud.com", testNonce, func(c map[string]any) { c["aud"] = "tech.freb.other" }), testNonce, true},
 		{"no nonce posted", iss.appleToken(t, "1", "a@icloud.com", testNonce, nil), "", false},
 		{"the nonce differs", iss.appleToken(t, "1", "a@icloud.com", testNonce, nil), "n-2", false},
 		{"no nonce in the token", iss.appleToken(t, "1", "a@icloud.com", testNonce, func(c map[string]any) { delete(c, "nonce") }), testNonce, false},

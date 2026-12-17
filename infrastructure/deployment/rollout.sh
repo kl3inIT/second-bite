@@ -15,7 +15,7 @@ set -euo pipefail
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 case "$DEPLOY_ENVIRONMENT" in
     staging) root=/apps/secondbite-staging url=https://preview.secondbite.vadan.app ;;
-    production) root=/apps/secondbite-production url=https://secondbite.vadan.app ;;
+    production) root=/apps/secondbite-production url=https://freb.tech ;;
     *) echo "unknown environment $DEPLOY_ENVIRONMENT" >&2; exit 1 ;;
 esac
 [[ "$RELEASE" =~ ^[0-9a-f]{40}-[1-9][0-9]*-[1-9][0-9]*$ ]] || { echo "malformed release $RELEASE" >&2; exit 1; }

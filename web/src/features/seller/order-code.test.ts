@@ -13,7 +13,7 @@ describe("orderIdOf", () => {
   });
 
   it("does not take anything else for an order", () => {
-    expect(orderIdOf("https://secondbite.vadan.app/vi/orders/01a15deb")).toBeUndefined();
+    expect(orderIdOf("https://freb.tech/vi/orders/01a15deb")).toBeUndefined();
     expect(orderIdOf("01a15deb-dd75-7e6d-9a41")).toBeUndefined();
     expect(orderIdOf("")).toBeUndefined();
   });
